@@ -44,10 +44,11 @@ async fn handle(State(state): State<SharedState>, method: Method, uri: Uri, head
         return respond::status_only(StatusCode::FORBIDDEN);
     }
     let query = Query::parse(&uri);
-    if let Some(response) = api::route(&state, &method, &requested, &query, &headers).await {
-        return response;
-    }
-    files::serve(&state, &requested).await
+    let response = match api::route(&state, &method, &requested, &query, &headers).await {
+        Some(response) => response,
+        None => files::serve(&state, &requested).await,
+    };
+    respond::revalidate(response, headers.get(header::IF_NONE_MATCH))
 }
 
 /// Binds the port (failing fast if it is taken) and serves in the background.

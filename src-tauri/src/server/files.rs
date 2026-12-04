@@ -95,10 +95,14 @@ pub fn mime_for(path: &Path) -> Option<&'static str> {
 }
 
 /// Streams a file from disk.
+/// Streams a file from disk, tagged with an ETag so a repeat load can be answered with 304.
 async fn stream(path: &Path, mime: &str) -> Response {
-    match tokio::fs::File::open(path).await {
-        Ok(file) => respond::bytes(mime, Body::from_stream(ReaderStream::with_capacity(file, 256 * 1024))),
-        Err(_) => respond::not_found(),
+    let Ok(file) = tokio::fs::File::open(path).await else { return respond::not_found() };
+    let tag = file.metadata().await.ok().map(|meta| respond::etag_for(&meta));
+    let response = respond::bytes(mime, Body::from_stream(ReaderStream::with_capacity(file, 256 * 1024)));
+    match tag {
+        Some(tag) => respond::with_etag(response, &tag),
+        None => response,
     }
 }
 
