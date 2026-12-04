@@ -5,7 +5,7 @@
 // Online-only parts are left out: Community Workshop (Discord), the GitHub updater, and test tools.
 import fs from "node:fs";
 import path from "node:path";
-import { GAME_APP, GEN_INJECT, GEN_LANG, SHELL } from "./paths.mjs";
+import { GEN_INJECT, GEN_LANG, SHELL, UPSTREAM } from "./paths.mjs";
 
 export const LANG_CODES = ["en", "ko", "ja", "zh"];
 const LANG_PACK_URL = "/_aim_lang/";
@@ -38,7 +38,7 @@ const UI_SCRIPTS = [
   ["BRAND NAME", "brand-name.js"],
 ];
 
-const readApp = (name) => fs.readFileSync(path.join(GAME_APP, name), "utf8");
+const readApp = (name) => fs.readFileSync(path.join(UPSTREAM, name), "utf8");
 const readSources = (files) => [].concat(files).map(readApp).join("\n");
 // Keeps inlined CSS/JS from closing its own <style>/<script> element early.
 const noCloseTag = (text, tag) => text.replace(new RegExp(`</${tag}`, "gi"), `<\\/${tag}`);
@@ -46,13 +46,6 @@ const noCloseTag = (text, tag) => text.replace(new RegExp(`</${tag}`, "gi"), `<\
 const guarded = (name, source) =>
   `try {\n${source}\n} catch (err) { console.error(${JSON.stringify(name)} + ":", err); }`;
 const scriptTag = (source) => `<script>${noCloseTag(source, "script")}</script>`;
-
-/** Upstream's HIDE_CSS (ad slots, author credit) is reused verbatim from main.js. */
-function hideCss() {
-  const match = /const HIDE_CSS = `([\s\S]*?)`;/.exec(readApp("main.js"));
-  if (!match) throw new Error("main.js changed: HIDE_CSS not found");
-  return match[1];
-}
 
 function langHead() {
   const codes = JSON.stringify(LANG_CODES);
@@ -79,7 +72,7 @@ function write(dir, name, text) {
 export function buildInjections() {
   // This build's own overrides (shell/overrides.css) come last, so they win.
   const overrides = fs.readFileSync(path.join(SHELL, "overrides.css"), "utf8");
-  const css = [hideCss(), ...STYLES.map(readApp), overrides].join("\n");
+  const css = [readApp("hide.css"), ...STYLES.map(readApp), overrides].join("\n");
   const startup = scriptTag(guarded(STARTUP_SCRIPT[0], readApp(STARTUP_SCRIPT[1])));
   const batch = UI_SCRIPTS.map(([name, files]) => guarded(name, readSources(files))).join("\n");
   write(GEN_INJECT, "head.html", `<style id="aim-desktop-theme">${noCloseTag(css, "style")}</style>`);

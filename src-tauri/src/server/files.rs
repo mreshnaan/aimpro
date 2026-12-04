@@ -1,5 +1,5 @@
-//! Static files. Layers, top first: `gen/overlay` (patched bundles), `game/app/site` (upstream's
-//! rebuilt game), `game/base` (the original site). Game pages get the theme, UI scripts and the
+//! Static files. Layers, top first: `gen/overlay` (patched bundles), `resources/web/site` (upstream's
+//! rebuilt game), `resources/web/base` (the original site). Game pages get the theme, UI scripts and the
 //! language loader built in. Large assets are streamed from disk instead of read into memory.
 
 use super::respond;

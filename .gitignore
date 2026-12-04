@@ -1,6 +1,6 @@
 node_modules/
-# Upstream checkout (github.com/unkwsr/open-aim) and everything generated from it
-game/
+# Game files (1.4 GB of maps, models, sounds) and everything generated from them
+resources/web/
 gen/
 # Rust build output and generated Tauri schemas
 src-tauri/target/

@@ -18,8 +18,8 @@ fn fail(app: &App, message: String) {
 
 pub fn run(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let Some(root) = find_root() else {
-        fail(app, "The game files are missing. Put the open-aim checkout in a \"game\" folder next to the app \
-            and run `npm run prepare-game`, or set AIM_ROOT to the folder that holds game/ and gen/.".into());
+        fail(app, "The game files are missing. Put the \"resources\" and \"gen\" folders next to the app \
+            (run `npm run prepare-game` to create gen), or set AIM_ROOT to the folder that holds them.".into());
         return Ok(());
     };
     let user_data = app.path().app_data_dir()?;

@@ -33,7 +33,20 @@ form_urlencoded = "1"
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Gdi"] }
 
+# Development builds: line tables only for our code (readable backtraces), no debug info for
+# dependencies. This removes most of the multi-GB debug symbol files (PDBs) from target/. Dependencies
+# are optimized, so the local server streams map files at near-release speed in `npm run dev`;
+# they compile once and are cached.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+opt-level = 2
+
+# Release: smallest, fastest binary. No debug info, so no PDB is written.
 [profile.release]
+debug = false
 codegen-units = 1
 lto = true
 opt-level = 3

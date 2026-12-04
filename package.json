@@ -11,6 +11,7 @@
     "build": "tauri build --no-bundle",
     "test": "node scripts/parity-fixtures.mjs && cargo test --manifest-path src-tauri/Cargo.toml",
     "check-assets": "node scripts/check-assets.mjs",
+    "clean": "cargo clean --manifest-path src-tauri/Cargo.toml",
     "lint": "cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings"
   },
   "devDependencies": {

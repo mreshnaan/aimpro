@@ -1,12 +1,9 @@
-// One-time (and after every game update) build step: `npm run prepare-game`.
-// 1. Builds the bundled drill list (game/app/training-set.json) with upstream's own script.
-// 2. Writes the patched game bundles to gen/overlay (see lib/patches.mjs).
-// 3. Writes the page injections and language packs to gen/ (see lib/inject.mjs).
+// Build step, run after changing anything in resources/ or shell/: `npm run prepare-game`.
+// 1. Writes the patched game bundles to gen/overlay (see lib/patches.mjs).
+// 2. Writes the page injections and language packs to gen/ (see lib/inject.mjs).
 // Node is only needed here; the desktop app itself runs without it.
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import path from "node:path";
-import { GAME, GAME_BASE, GEN } from "./lib/paths.mjs";
+import { GEN, TRAINING_SET, WEB_BASE } from "./lib/paths.mjs";
 import { buildOverlay } from "./lib/patches.mjs";
 import { buildInjections } from "./lib/inject.mjs";
 
@@ -17,14 +14,12 @@ function step(label, run) {
   return result;
 }
 
-if (!fs.existsSync(GAME_BASE)) {
-  console.error(`Game files not found in ${GAME}. Clone https://github.com/unkwsr/open-aim there first.`);
+if (!fs.existsSync(WEB_BASE) || !fs.existsSync(TRAINING_SET)) {
+  console.error("Game files not found in resources/web (base/, site/, studio/, training-set.json).");
   process.exit(1);
 }
 
 fs.rmSync(GEN, { recursive: true, force: true });
-step("training set", () =>
-  execFileSync(process.execPath, [path.join(GAME, "scripts", "build-scenarios.mjs")], { cwd: GAME, stdio: "inherit" }));
 const patched = step("patched bundles", buildOverlay);
 console.log(`  ${patched.length} files: ${patched.join(", ")}`);
 step("page injections and language packs", buildInjections);

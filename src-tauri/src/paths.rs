@@ -1,19 +1,19 @@
-//! Where everything lives: the game checkout, the generated files and the player's data.
+//! Where everything lives: the game files (resources/web), the generated files (gen) and the player's data.
 
 use std::path::{Path, PathBuf};
 
 /// Folders the app reads from and writes to. Built once at startup.
 #[derive(Debug, Clone)]
 pub struct Paths {
-    /// `game/base`: the original site files (bottom layer).
+    /// `resources/web/base`: the original site files (bottom layer).
     pub base: PathBuf,
-    /// `game/app/site`: upstream's rebuilt game files, served over `base`.
+    /// `resources/web/site`: upstream's rebuilt game files, served over `base`.
     pub site: PathBuf,
-    /// `game/app/studio`: the Creator, served at `/studio/`.
+    /// `resources/web/studio`: the Creator, served at `/studio/`.
     pub studio: PathBuf,
-    /// `game/site_meta.json`: per-URL MIME types and headers.
+    /// `resources/web/site_meta.json`: per-URL MIME types and headers.
     pub site_meta: PathBuf,
-    /// `game/app/training-set.json`: bundled drills (built by `npm run prepare-game`).
+    /// `resources/web/training-set.json`: bundled drills.
     pub training_set: PathBuf,
     /// `gen/overlay`: patched bundles, served ahead of `site` and `base`.
     pub overlay: PathBuf,
@@ -29,14 +29,14 @@ pub struct Paths {
 
 impl Paths {
     pub fn new(root: &Path, user_data: PathBuf, app_data_parent: &Path) -> Self {
-        let game = root.join("game");
+        let web = root.join("resources").join("web");
         let gen = root.join("gen");
         Self {
-            base: game.join("base"),
-            site: game.join("app").join("site"),
-            studio: game.join("app").join("studio"),
-            site_meta: game.join("site_meta.json"),
-            training_set: game.join("app").join("training-set.json"),
+            base: web.join("base"),
+            site: web.join("site"),
+            studio: web.join("studio"),
+            site_meta: web.join("site_meta.json"),
+            training_set: web.join("training-set.json"),
             overlay: gen.join("overlay"),
             inject: gen.join("inject"),
             lang: gen.join("lang"),
@@ -61,10 +61,10 @@ impl Paths {
     }
 }
 
-/// Finds the folder that holds `game/` and `gen/`: `AIM_ROOT`, then the folders above the
+/// Finds the folder that holds `resources/web/` and `gen/`: `AIM_ROOT`, then the folders above the
 /// executable (covers `target/release` and an install folder), then the source checkout.
 pub fn find_root() -> Option<PathBuf> {
-    let has_game = |dir: &Path| dir.join("game").join("base").is_dir() && dir.join("gen").is_dir();
+    let has_game = |dir: &Path| dir.join("resources").join("web").join("base").is_dir() && dir.join("gen").is_dir();
     if let Some(root) = std::env::var_os("AIM_ROOT").map(PathBuf::from) {
         return has_game(&root).then_some(root);
     }

@@ -1,0 +1,4 @@
+/* Upstream HIDE_CSS (app/main.js): ad slots and author credit. */
+  .aim-ad-dock, .aim-ad-label, .aim-result-ad, .al-wk-ad-card, .map-ad-anchor,
+  body > iframe.map-ad-unit, body > iframe.aim-ad-direct-banner,
+  aside.aim-game-credit, details.contact-credit { display: none !important; }

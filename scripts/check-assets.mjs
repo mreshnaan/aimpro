@@ -1,9 +1,9 @@
-// Requests every file the game ships (game/base, game/app/site, game/app/studio) from the running
+// Requests every file the game ships (resources/web: base, site, studio) from the running
 // app's server and reports any that fail, so a migration or cleanup can't silently drop an asset.
 // Usage: start openVaim, then `npm run check-assets` (AIM_PORT if not 8000).
 import fs from "node:fs";
 import path from "node:path";
-import { GAME_APP, GAME_BASE, GAME_SITE, urlPathOf } from "./lib/paths.mjs";
+import { WEB_BASE, WEB_SITE, WEB_STUDIO, urlPathOf } from "./lib/paths.mjs";
 
 const ORIGIN = `http://localhost:${process.env.AIM_PORT || 8000}`;
 const CONCURRENCY = 24;
@@ -20,12 +20,12 @@ function* files(dir) {
 /** URL paths the server answers for every shipped file (a folder's __self__ is served at the folder). */
 function urlPaths() {
   const urls = new Set();
-  for (const file of files(GAME_BASE)) {
-    const url = urlPathOf(GAME_BASE, file);
+  for (const file of files(WEB_BASE)) {
+    const url = urlPathOf(WEB_BASE, file);
     urls.add(path.basename(file) === SELF_NAME ? url.slice(0, -SELF_NAME.length - 1) : url);
   }
-  for (const file of files(GAME_SITE)) if (!file.endsWith("source.json")) urls.add(urlPathOf(GAME_SITE, file));
-  for (const file of files(path.join(GAME_APP, "studio"))) urls.add("/studio" + urlPathOf(path.join(GAME_APP, "studio"), file));
+  for (const file of files(WEB_SITE)) if (!file.endsWith("source.json")) urls.add(urlPathOf(WEB_SITE, file));
+  for (const file of files(WEB_STUDIO)) urls.add("/studio" + urlPathOf(WEB_STUDIO, file));
   return [...urls].map((u) => u.split("/").map(encodeURIComponent).join("/"));
 }
 

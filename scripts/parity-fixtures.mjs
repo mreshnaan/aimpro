@@ -4,12 +4,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { GAME_APP, GEN } from "./lib/paths.mjs";
+import { GEN, TRAINING_SET, UPSTREAM } from "./lib/paths.mjs";
 
 const require = createRequire(import.meta.url);
-const enemyRank = require(path.join(GAME_APP, "enemy-rank.js"));
-const drillShuffle = require(path.join(GAME_APP, "drill-shuffle.js"));
-const set = JSON.parse(fs.readFileSync(path.join(GAME_APP, "training-set.json"), "utf8"));
+const enemyRank = require(path.join(UPSTREAM, "enemy-rank.js"));
+const drillShuffle = require(path.join(UPSTREAM, "drill-shuffle.js"));
+const set = JSON.parse(fs.readFileSync(TRAINING_SET, "utf8"));
 
 const typeOf = (code) => (set.items.find((i) => i.shareCode === code) || {}).type;
 // A fixed generator stands in for Math.random, so the "who crouches" pick is reproducible too.
