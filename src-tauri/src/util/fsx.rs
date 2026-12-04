@@ -1,0 +1,70 @@
+//! Small filesystem helpers reused by the stores, backups and migration.
+
+use std::fs;
+use std::io;
+use std::path::Path;
+
+/// Recursively copies `from` into `to` (created if needed). Chromium's LOCK files are skipped.
+pub fn copy_dir(from: &Path, to: &Path) -> io::Result<()> {
+    fs::create_dir_all(to)?;
+    for entry in fs::read_dir(from)? {
+        let entry = entry?;
+        let target = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_dir(&entry.path(), &target)?;
+        } else if entry.file_name() != "LOCK" {
+            fs::copy(entry.path(), target)?;
+        }
+    }
+    Ok(())
+}
+
+/// Copies a file or a folder.
+pub fn copy_any(from: &Path, to: &Path) -> io::Result<()> {
+    if from.is_dir() {
+        copy_dir(from, to)
+    } else {
+        if let Some(dir) = to.parent() {
+            fs::create_dir_all(dir)?;
+        }
+        fs::copy(from, to).map(|_| ())
+    }
+}
+
+/// Total size in bytes of every file under `dir`.
+pub fn dir_size(dir: &Path) -> u64 {
+    let Ok(entries) = fs::read_dir(dir) else { return 0 };
+    entries
+        .flatten()
+        .map(|entry| match entry.file_type() {
+            Ok(kind) if kind.is_dir() => dir_size(&entry.path()),
+            _ => entry.metadata().map_or(0, |m| m.len()),
+        })
+        .sum()
+}
+
+/// Paths of the `*.json` files directly inside `dir` (empty when the folder is missing).
+pub fn json_files(dir: &Path) -> Vec<std::path::PathBuf> {
+    let Ok(entries) = fs::read_dir(dir) else { return Vec::new() };
+    entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+        .collect()
+}
+
+/// Removes a file or folder if present.
+pub fn remove_any(path: &Path) -> io::Result<()> {
+    if path.is_dir() {
+        fs::remove_dir_all(path)
+    } else if path.exists() {
+        fs::remove_file(path)
+    } else {
+        Ok(())
+    }
+}
+
+/// Keeps only hexadecimal characters, so an id from the page can never leave its folder.
+pub fn hex_only(id: &str) -> String {
+    id.chars().filter(char::is_ascii_hexdigit).collect()
+}

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-frame-log"
+description = "Enables the frame_log command without any pre-configured scope."
+commands.allow = ["frame_log"]
+
+[[permission]]
+identifier = "deny-frame-log"
+description = "Denies the frame_log command without any pre-configured scope."
+commands.deny = ["frame_log"]

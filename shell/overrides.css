@@ -1,0 +1,9 @@
+/* openVaim Tauri: this build's own changes to the game's look, loaded after upstream's theme.
+   The upstream game files stay untouched; remove a rule here to bring a part back. */
+
+/* Discord support card (lobby-bar.js): this build has no online features. */
+.es-discord-dock,
+.es-discord-panel,
+.es-discord-toggle {
+  display: none !important;
+}

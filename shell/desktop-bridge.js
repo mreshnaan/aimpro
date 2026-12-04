@@ -1,0 +1,122 @@
+// Desktop bridge: runs before every page script and gives the game the desktop API it expects
+// (window.__aimDesktop and window.aimDesktop), as the Electron preload did, on top of Tauri IPC.
+// Only the game's own origin gets it. Community Workshop and the GitHub updater are not part of
+// this build; the game hides those features when their API is absent.
+(() => {
+  const SHELL = "__AIM_SHELL_INFO__";
+  if (location.origin !== SHELL.origin) return;
+  const invoke = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args);
+  const send = (cmd, args) => { invoke(cmd, args).catch((err) => console.warn(cmd + ":", err)); };
+  const log = (level, message) => send("page_log", { level, message: String(message) });
+
+  // Defaults once per player (as upstream): pre-aim aids off for a new player, default skins.
+  try {
+    if (localStorage.length === 0) {
+      const aidsOff = { headLines: false, killOrder: false, aimLine: false, minimapBots: false };
+      localStorage.setItem("al-aim-aids-v1", JSON.stringify({ easy: aidsOff, other: aidsOff }));
+      localStorage.setItem("al-preaim-assist-v1", JSON.stringify({ line: false, easyLine: false, spots: false }));
+    }
+    if (!localStorage.getItem("ov-skin-defaults-v1")) {
+      localStorage.setItem("es-melee-skin", "kuronami");
+      localStorage.setItem("es-vandal-skin", "champions-vandal");
+      localStorage.setItem("es-phantom-skin", "recon-phantom-red");
+      localStorage.setItem("es-sheriff-skin", "arcane-sheriff");
+      localStorage.setItem("ov-skin-defaults-v1", "1");
+    }
+  } catch (error) { console.warn("New player defaults:", error); }
+
+  const api = (map) => Object.freeze(map);
+  const desktop = api({
+    valorant: api({
+      choose: () => invoke("valorant_choose"),
+      setVsync: (on) => invoke("save_vsync", { on: on === true }),
+    }),
+    fullscreen: () => send("set_fullscreen"),
+    quit: () => send("app_quit"),
+    backups: api({
+      list: () => invoke("backups_list"),
+      create: () => invoke("backups_create"),
+      restore: (id) => invoke("backups_restore", { id: String(id) }),
+      exportTo: (id) => invoke("backups_export", { id: id ? String(id) : null }),
+      importFrom: () => invoke("backups_import"),
+      openFolder: () => invoke("backups_open"),
+    }),
+    studio: api({
+      list: () => invoke("studio_list"),
+      get: (code) => invoke("studio_get", { code: String(code) }),
+      save: (payload) => invoke("studio_save", { payload }),
+      remove: (code) => invoke("studio_remove", { code: String(code) }),
+      record: (payload) => invoke("studio_record", { payload }),
+      clearRecording: () => invoke("studio_clear_recording"),
+      runs: () => invoke("studio_runs"),
+      saveRun: (payload) => invoke("studio_save_run", { payload }),
+      renameRun: (payload) => invoke("studio_rename_run", { payload }),
+      removeRun: (id) => invoke("studio_remove_run", { id: String(id) }),
+      bots: () => invoke("studio_bots"),
+      saveBot: (payload) => invoke("studio_save_bot", { payload }),
+      renameBot: (payload) => invoke("studio_rename_bot", { payload }),
+      removeBot: (id) => invoke("studio_remove_bot", { id: String(id) }),
+    }),
+    hitSound: api({
+      pick: () => invoke("hitsound_pick"),
+      read: () => invoke("hitsound_read"),
+    }),
+    setVsync: (on) => send("save_vsync", { on: on === true }),
+    frameLog: (report) => send("frame_log", { report }),
+    logPreparationError: (report) => invoke("preparation_error", { report }),
+    // The detailed performance recorder is a source-checkout test tool upstream; not in this build.
+    performance: api({
+      start: async () => null, append: async () => null, last() {}, stop: async () => null,
+      profile: async () => null, onFlush() {},
+    }),
+    restart: () => send("app_restart"),
+  });
+  Object.defineProperty(window, "__aimDesktop", { value: desktop, enumerable: false });
+
+  // The game shows its desktop-only video settings when it finds window.aimDesktop.
+  window.aimDesktop = {
+    shell: "tauri",
+    version: SHELL.version,
+    vsync: SHELL.vsync,
+    vsyncSaved: SHELL.vsyncSaved,
+    displays: SHELL.displays,
+    setVsync(on) { this.vsyncSaved = on === true; desktop.setVsync(on === true); },
+    restart() { desktop.restart(); },
+    pageReady() {},
+    pointerLock() {},
+  };
+
+  // Browser fullscreen always ends on Esc; window fullscreen (F11 only) keeps Esc for the game.
+  const requestFullscreen = function () { desktop.fullscreen(); return Promise.resolve(); };
+  Element.prototype.requestFullscreen = requestFullscreen;
+  if (Element.prototype.webkitRequestFullscreen) Element.prototype.webkitRequestFullscreen = requestFullscreen;
+  window.addEventListener("keydown", (event) => {
+    if (event.key !== "F11" || event.repeat) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    send("toggle_fullscreen");
+  }, true);
+
+  // Game pages (e.g. the Creator opened "in a new tab") replace this page; other links open in the
+  // player's browser. The Creator shows its loading cover first (at most 600 ms).
+  window.open = (target) => {
+    let url;
+    try { url = new URL(String(target ?? ""), location.href); } catch { return null; }
+    if (url.origin === location.origin) {
+      const toCreator = /^\/(studio(\/|$)|aim\/studio(\/|$))/.test(url.pathname);
+      const cover = toCreator && window.__aimLoadingCover ? Promise.resolve(window.__aimLoadingCover()) : Promise.resolve();
+      Promise.race([cover, new Promise((r) => setTimeout(r, 600))]).catch(() => {}).finally(() => location.assign(url.href));
+    } else if (/^https?:$/.test(url.protocol)) {
+      send("open_external", { url: url.href });
+    }
+    return null;
+  };
+
+  // Startup check and uncaught errors go to the app log (visible when run from a terminal).
+  if (window.top === window) {
+    window.addEventListener("error", (e) => log("error", `${e.message} @ ${e.filename}:${e.lineno}`));
+    window.addEventListener("unhandledrejection", (e) => log("warn", `unhandled: ${e.reason && (e.reason.stack || e.reason)}`));
+    window.addEventListener("load", () => log("info",
+      `${location.pathname} loaded; SharedArrayBuffer=${typeof SharedArrayBuffer !== "undefined"} isolated=${self.crossOriginIsolated}`));
+  }
+})();

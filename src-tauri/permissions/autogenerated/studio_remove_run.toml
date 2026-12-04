@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-studio-remove-run"
+description = "Enables the studio_remove_run command without any pre-configured scope."
+commands.allow = ["studio_remove_run"]
+
+[[permission]]
+identifier = "deny-studio-remove-run"
+description = "Denies the studio_remove_run command without any pre-configured scope."
+commands.deny = ["studio_remove_run"]

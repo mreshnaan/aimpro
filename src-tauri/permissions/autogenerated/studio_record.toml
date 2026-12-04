@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-studio-record"
+description = "Enables the studio_record command without any pre-configured scope."
+commands.allow = ["studio_record"]
+
+[[permission]]
+identifier = "deny-studio-record"
+description = "Denies the studio_record command without any pre-configured scope."
+commands.deny = ["studio_record"]

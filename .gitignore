@@ -1,0 +1,7 @@
+node_modules/
+# Upstream checkout (github.com/unkwsr/open-aim) and everything generated from it
+game/
+gen/
+# Rust build output and generated Tauri schemas
+src-tauri/target/
+src-tauri/gen/

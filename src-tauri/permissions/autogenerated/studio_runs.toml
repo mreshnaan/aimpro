@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-studio-runs"
+description = "Enables the studio_runs command without any pre-configured scope."
+commands.allow = ["studio_runs"]
+
+[[permission]]
+identifier = "deny-studio-runs"
+description = "Denies the studio_runs command without any pre-configured scope."
+commands.deny = ["studio_runs"]
