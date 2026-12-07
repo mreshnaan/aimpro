@@ -1,7 +1,7 @@
 [package]
 name = "openvaim"
 version = "1.4.3"
-description = "openVaim aim trainer, Tauri desktop shell"
+description = "AimPro aim trainer, Tauri desktop shell"
 edition = "2021"
 rust-version = "1.80"
 publish = false

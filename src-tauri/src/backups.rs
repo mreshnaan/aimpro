@@ -76,7 +76,7 @@ impl Backups {
     /// Copies an outside backup folder into the backups as "imported".
     pub fn import(&self, folder: &Path) -> io::Result<String> {
         if !folder.join(MARKER).is_dir() {
-            return Err(io::Error::other("That folder isn't an openVaim backup (no \"Local Storage\" folder inside)."));
+            return Err(io::Error::other("That folder isn't an AimPro backup (no \"Local Storage\" folder inside)."));
         }
         self.snapshot(&self.inside(folder), "imported")
     }

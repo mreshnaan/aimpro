@@ -172,12 +172,12 @@
     if (!document.querySelector(".hall-bottombar") || document.querySelector(".es-discord-dock")) return;
     const link = document.createElement("a");
     link.className = "es-discord-panel";
-    // discord-server-v1 (14 Nov 2026): the openVaim Discord server (permanent invite) instead of @xwvu's profile.
+    // discord-server-v1 (14 Nov 2026): the AimPro Discord server (permanent invite) instead of @xwvu's profile.
     link.href = "https://discord.gg/W2RWG392Rm";
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.title = "Join the openVaim Discord server to report an issue or share feedback";
-    link.setAttribute("aria-label", "Join the openVaim Discord server to report an issue or share feedback");
+    link.title = "Join the AimPro Discord server to report an issue or share feedback";
+    link.setAttribute("aria-label", "Join the AimPro Discord server to report an issue or share feedback");
     link.innerHTML = '<span class="es-discord-panel-head"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 6.5A16 16 0 0 1 9 5l.5 1a12 12 0 0 1 5 0L15 5a16 16 0 0 1 4 1.5c1.4 2.3 2 5.5 1.7 8.5A15 15 0 0 1 16 18l-.8-1.3c.8-.3 1.4-.7 2-1.1-3.4 1.6-7 1.6-10.4 0 .6.4 1.2.8 2 1.1L8 18a15 15 0 0 1-4.7-3C3 12 3.6 8.8 5 6.5Z"/><path d="M8.5 11.5h.01M15.5 11.5h.01" stroke-width="2.8" stroke-linecap="round"/></svg><span>DISCORD SUPPORT</span></span><strong>Report an issue<br>or share feedback</strong><span class="es-discord-panel-action">JOIN THE DISCORD <span aria-hidden="true">↗</span></span>';
     // The panel sits in a dock with an arrow tab on its left edge: the arrow slides the panel
     // off the right edge, leaving only the tab, and the tab brings it back. Remembered.

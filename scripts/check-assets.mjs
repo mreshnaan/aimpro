@@ -1,6 +1,6 @@
 // Requests every file the game ships (resources/web: base, site, studio) from the running
 // app's server and reports any that fail, so a migration or cleanup can't silently drop an asset.
-// Usage: start openVaim, then `npm run check-assets` (AIM_PORT if not 8000).
+// Usage: start AimPro, then `npm run check-assets` (AIM_PORT if not 8000).
 import fs from "node:fs";
 import path from "node:path";
 import { WEB_BASE, WEB_SITE, WEB_STUDIO, urlPathOf } from "./lib/paths.mjs";

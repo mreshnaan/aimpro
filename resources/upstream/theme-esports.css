@@ -360,7 +360,7 @@ html[data-aim-local]:not(#es) body .hall-brand:has(> .hall-brand-logo) > span {
 }
 html[data-aim-local]:not(#es) body .hall-brand > .hall-brand-logo {
   display: block !important;
-  /* openVaim wordmark (14 Nov 2026): fixed height only, the width follows the picture (about 6.3:1) so it can
+  /* AimPro wordmark (14 Nov 2026): fixed height only, the width follows the picture (about 5:1) so it can
      never be stretched or squeezed, whatever the window size */
   width: auto !important;
   max-width: none !important;
@@ -2948,8 +2948,8 @@ html[data-aim-local]:not(#es) body .hall-gunwall::after {
 
 /* flyable-option-removed-v1 */
 
-/* App name: openVaim in the bottom-right footer (the site sets it in --aim-local-footer). */
-:root, html[data-aim-local] { --aim-local-footer: "openVaim · Local training" !important; }
+/* App name: AimPro in the bottom-right footer (the site sets it in --aim-local-footer). */
+:root, html[data-aim-local] { --aim-local-footer: "AimPro · Local training" !important; }
 
 /* Community Workshop catalog: keep the focus on maps, creators, and play. */
 html[data-aim-local]:not(#es) body .pw .pw-stage {

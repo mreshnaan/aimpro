@@ -58,7 +58,7 @@ pub fn open(app: &AppHandle, state: &AppState) -> Result<WebviewWindow, Box<dyn 
     let port = state.port;
     let opener = app.clone();
     let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(start))
-        .title("openVaim")
+        .title("AimPro")
         .inner_size(1600.0, 900.0)
         .min_inner_size(960.0, 540.0)
         .maximized(true)

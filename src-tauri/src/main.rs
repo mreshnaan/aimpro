@@ -44,5 +44,5 @@ fn main() {
         ])
         .setup(|app| setup::run(app))
         .run(tauri::generate_context!())
-        .expect("error while running openVaim");
+        .expect("error while running AimPro");
 }

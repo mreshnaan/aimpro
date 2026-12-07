@@ -13,7 +13,7 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 fn fail(app: &App, message: String) {
     log::error!("{message}");
     let handle = app.handle().clone();
-    app.dialog().message(message).title("openVaim").kind(MessageDialogKind::Error).show(move |_| handle.exit(1));
+    app.dialog().message(message).title("AimPro").kind(MessageDialogKind::Error).show(move |_| handle.exit(1));
 }
 
 pub fn run(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
@@ -37,7 +37,7 @@ pub fn run(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         let port = state.port;
         fail(app, if error.kind() == std::io::ErrorKind::AddrInUse {
             format!("Port {port} is already in use by another program (for example the Electron openVaim).\n\n\
-                Close it and start openVaim again, or start it with --port=<number>. \
+                Close it and start AimPro again, or start it with --port=<number>. \
                 Settings and history are saved per port.")
         } else {
             format!("Could not start the local game server on port {port}:\n{error}")

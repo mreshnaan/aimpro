@@ -53,7 +53,7 @@ pub async fn backups_export(app: AppHandle, window: WebviewWindow, state: State<
         None => state.backups.create("export").map_err(cmd_err)?,
     };
     let source = state.backups.folder(&id).map_err(cmd_err)?;
-    let dest = target.join(format!("openVaim backup {}", file_stamp()));
+    let dest = target.join(format!("AimPro backup {}", file_stamp()));
     copy_dir(&source, &dest).map_err(cmd_err)?;
     let _ = app.opener().reveal_item_in_dir(dest.join("backup.json"));
     Ok(Some(dest.to_string_lossy().into_owned()))
@@ -62,7 +62,7 @@ pub async fn backups_export(app: AppHandle, window: WebviewWindow, state: State<
 /// Imports a backup folder (from this build or the Electron one) and restores it at restart.
 #[tauri::command]
 pub async fn backups_import(app: AppHandle, window: WebviewWindow, state: State<'_, SharedState>) -> CmdResult<Option<String>> {
-    let Some(folder) = (Picker { app: &app, window: Some(&window) }).folder("Choose an openVaim backup folder") else {
+    let Some(folder) = (Picker { app: &app, window: Some(&window) }).folder("Choose an AimPro backup folder") else {
         return Ok(None);
     };
     let id = state.backups.import(&folder).map_err(cmd_err)?;

@@ -5,3 +5,6 @@ gen/
 # Rust build output and generated Tauri schemas
 src-tauri/target/
 src-tauri/gen/
+# Output of scripts/fetch-assets.mjs
+resources/verify-report.json
+resources/web-backup/
