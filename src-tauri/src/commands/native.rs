@@ -23,7 +23,12 @@ fn outcome(result: Result<(), String>) -> Value {
 #[tauri::command]
 pub fn native_state(state: State<'_, SharedState>) -> Value {
     let native = &state.native;
-    json!({ "available": native.install.installed(), "running": native.engine.running(), "install": native.install.state() })
+    json!({
+        "available": native.install.installed(),
+        "running": native.engine.running(),
+        "install": native.install.state(),
+        "bestRuns": native.engine.round.runs.best_count(),
+    })
 }
 
 /// Starts the engine early (it takes 15-25 s), so Play only waits for the map.
@@ -63,15 +68,42 @@ async fn load(state: &SharedState, window: &WebviewWindow, doc: Value, brief: Va
     if let Some(map) = round::map_id(&doc, &brief, known.as_ref()) {
         // A map is downloaded the first time it is played; the loading screen shows the progress.
         let report = |p: f64| emit(window, &json!({ "type": "loading", "progress": p }));
-        native.install.ensure_map(map, report).await?;
+        // The engine may list its maps only when it starts: one that was running before this map arrived restarts.
+        if native.install.ensure_map(map, report).await? && native.engine.running() {
+            let engine = native.engine.clone();
+            tauri::async_runtime::spawn_blocking(move || engine.shutdown_blocking()).await.map_err(|e| e.to_string())?;
+        }
     }
     native.engine.ensure(window).await?;
     if let Ok(mut locked) = native.engine.round.locked.lock() {
         *locked = round::locked_agent(&doc);
     }
     let stamp = chrono::Utc::now().format("%Y-%m-%d %H:%M:%S").to_string();
-    let message = round::load_message(doc, &brief, storage, known.as_ref(), shuffle.as_ref(), &stamp);
+    let mut message = round::load_message(doc, &brief, storage, known.as_ref(), shuffle.as_ref(), &stamp);
+    if native.engine.round.take_watch() {
+        watch_best(native, &code, &mut message, window);
+    }
     if native.engine.send(&message) { Ok(()) } else { Err("engine not connected".into()) }
+}
+
+/// Watch: the engine plays the drill's best recorded run (as the agent it was played with) instead of a new round.
+fn watch_best(native: &crate::native::Native, code: &str, message: &mut Value, window: &WebviewWindow) {
+    let Some(best) = native.engine.round.runs.best(code) else {
+        // Nothing recorded yet: this round plays (and records) as usual.
+        emit(window, &json!({ "type": "watch-missing" }));
+        return;
+    };
+    message["watch"] = best.file.to_string_lossy().into_owned().into();
+    message["watchName"] = "Your best run".into();
+    if let Some(agent) = best.agent {
+        message["storage"]["aim-agent"] = agent.into();
+    }
+}
+
+/// Arms Watch for the drill the player starts next (the lobby's Watch button, then Start).
+#[tauri::command]
+pub fn native_watch(state: State<'_, SharedState>) {
+    state.native.engine.round.arm_watch();
 }
 
 /// `start`, `resume`, `replay`, `restart`, `quit-round`, `handback`.

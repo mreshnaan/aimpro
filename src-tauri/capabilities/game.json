@@ -45,6 +45,7 @@
     "allow-native-prepare-skin",
     "allow-native-install",
     "allow-native-install-cancel",
-    "allow-native-uninstall"
+    "allow-native-uninstall",
+    "allow-native-watch"
   ]
 }

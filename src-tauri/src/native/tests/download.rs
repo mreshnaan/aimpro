@@ -38,3 +38,21 @@ fn writes_each_file_of_a_range_and_finds_missing() {
     assert!(missing(&root, &[fa, fb]).is_empty());
     std::fs::remove_dir_all(&root).unwrap();
 }
+
+#[test]
+fn big_files_are_written_piece_by_piece_and_checked_on_disk() {
+    let data: Vec<u8> = (0..10_000u32).map(|i| (i % 251) as u8).collect();
+    let path = std::env::temp_dir().join(format!("aimpro-stream-test-{}.bin", std::process::id()));
+    let file = std::fs::File::create(&path).unwrap();
+    file.set_len(data.len() as u64).unwrap();
+    // Pieces arrive out of order.
+    write_at(&file, 6000, &data[6000..]).unwrap();
+    write_at(&file, 0, &data[..6000]).unwrap();
+    drop(file);
+    assert!(file_matches(&path, &entry(&data, false, data.len() as u64)));
+    let mut wrong = data.clone();
+    wrong[0] ^= 1;
+    assert!(!file_matches(&path, &entry(&wrong, false, data.len() as u64)));
+    std::fs::remove_file(&path).unwrap();
+    assert!(!streams(&Range { tag: "v2.0.0".into(), part: 1, start: 0, end: 10, files: vec![entry(&data, false, 10)] }));
+}

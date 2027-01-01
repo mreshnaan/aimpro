@@ -5,17 +5,18 @@
 use crate::util::json::str_field;
 use base64::Engine as _;
 use serde_json::Value;
+use super::runs::Runs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::async_runtime::JoinHandle;
 use tauri::WebviewWindow;
 use tokio::sync::oneshot;
 
 const ROUND_STARTERS: [&str; 5] = ["start", "resume", "replay", "restart", "load"];
-/// Finished rounds' input files kept in the runs folder.
-const KEEP_RUNS: usize = 30;
+/// How long an armed Watch waits for its round to load.
+const WATCH_WINDOW: Duration = Duration::from_secs(120);
 
 pub struct Round {
     pub in_round: AtomicBool,
@@ -25,7 +26,8 @@ pub struct Round {
     skin_request: AtomicU64,
     pending_skin: Mutex<Option<(u64, oneshot::Sender<bool>)>>,
     handback: Mutex<Option<JoinHandle<()>>>,
-    run_dir: PathBuf,
+    watch_armed: Mutex<Option<Instant>>,
+    pub runs: Runs,
 }
 
 /// Sends a message to the page's `__aimDesktop.native.onEvent` listeners.
@@ -42,7 +44,8 @@ impl Round {
             skin_request: AtomicU64::new(0),
             pending_skin: Mutex::new(None),
             handback: Mutex::new(None),
-            run_dir,
+            watch_armed: Mutex::new(None),
+            runs: Runs::new(run_dir),
         }
     }
 
@@ -122,7 +125,7 @@ impl Round {
             self.in_round.store(false, Ordering::Relaxed);
         }
         if kind == "result" {
-            self.prune_runs();
+            self.runs.finished(m.get("runFile").and_then(Value::as_str), m.get("score").and_then(Value::as_f64));
         }
         if matches!(kind.as_str(), "paused" | "ready") {
             inline_frame(&mut m);
@@ -152,18 +155,16 @@ impl Round {
         }
     }
 
-    /// Keeps the newest round input files the engine writes, so the runs folder does not grow forever.
-    fn prune_runs(&self) {
-        let Ok(entries) = std::fs::read_dir(&self.run_dir) else { return };
-        let mut runs: Vec<(std::time::SystemTime, PathBuf)> = entries
-            .flatten()
-            .filter(|e| e.file_name().to_string_lossy().starts_with("run-"))
-            .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
-            .collect();
-        runs.sort_by_key(|run| std::cmp::Reverse(run.0));
-        for (_, old) in runs.into_iter().skip(KEEP_RUNS) {
-            let _ = std::fs::remove_file(old);
+    /// Arms Watch: the next load plays the drill's best run instead of a new round (for 2 minutes).
+    pub fn arm_watch(&self) {
+        if let Ok(mut armed) = self.watch_armed.lock() {
+            *armed = Some(Instant::now());
         }
+    }
+
+    /// True once if Watch was armed for this load.
+    pub fn take_watch(&self) -> bool {
+        self.watch_armed.lock().ok().and_then(|mut armed| armed.take()).is_some_and(|at| at.elapsed() < WATCH_WINDOW)
     }
 }
 

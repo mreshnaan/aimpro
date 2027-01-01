@@ -12,7 +12,7 @@ rule changes.
 | `gen/` | Built from the two folders above by `npm run prepare-game`. Git-ignored | **No** |
 | `scripts/` | Node build scripts: `sync-upstream.mjs`, `prepare-game.mjs` | Yes |
 | `scripts/lib/` | One module per build job: paths, UI source list, injection, language packs, bundle patches, rebrand | Yes |
-| `shell/` | AimPro's own page code: the desktop bridge, `brand-name.js`, `native-engine.js`, `overrides.css` | Yes |
+| `shell/` | AimPro's own page code: the desktop bridge, `brand-name.js`, `native-engine.js`, `native-watch.js`, `overrides.css` | Yes |
 | `src-tauri/src/` | The Rust desktop app (see section 4) | Yes |
 | `docs/` | Documentation, including this file | Yes |
 

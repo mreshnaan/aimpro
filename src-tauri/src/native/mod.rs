@@ -8,6 +8,7 @@ mod events;
 mod install;
 mod manifest;
 pub mod round;
+mod runs;
 
 pub use engine::Engine;
 pub use events::emit;

@@ -17,3 +17,9 @@ html[data-aim-local]:not(#es) body .es-perk-card,
 .es-perk-card {
   display: none !important;
 }
+
+/* Watch button (native-watch.js) beside Start training: hidden until a best native run exists. The lobby's
+   button rules set display, so hidden needs the same strong prefix. */
+html[data-aim-local]:not(#es) body .aim-watch-run[hidden] {
+  display: none !important;
+}

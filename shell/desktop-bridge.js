@@ -94,6 +94,8 @@
       restart: () => nativeCmd("restart"),
       quit: () => nativeCmd("quit-round"),
       handback: () => nativeCmd("handback"),
+      watch: () => invoke("native_watch"),
+      watchControl: (control) => nativeCmd("watch-control", control),
       prepareSkin: (weapon, storage) => invoke("native_prepare_skin", { weapon: String(weapon), storage }),
       onEvent: (listener) => { nativeListeners.add(listener); return () => nativeListeners.delete(listener); },
       install: () => invoke("native_install"),

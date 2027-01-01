@@ -51,6 +51,8 @@ fn commands_and_skins() {
     assert_eq!(command_message("resume", Some(&json!({ "k": "v" })), None), Some(json!({ "type": "resume", "storage": { "k": "v" } })));
     assert_eq!(command_message("replay", None, None), None);
     assert_eq!(command_message("shutdown", None, None), None);
+    assert_eq!(command_message("watch-control", Some(&json!({ "seek": 5, "speed": "x", "paused": true, "evil": 1 })), None),
+        Some(json!({ "type": "watch-control", "seek": 5.0, "paused": true })));
     assert_eq!(clean_skin("vandal", &json!({ "es-vandal-skin": "prelude-vandal", "es-prelude-chroma": "blue" })),
         Some(json!({ "es-vandal-skin": "prelude-vandal", "es-prelude-chroma": "blue" })));
     assert_eq!(clean_skin("vandal", &json!({ "es-vandal-skin": "x", "other": "1" })), None);

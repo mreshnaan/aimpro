@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-native-watch"
+description = "Enables the native_watch command without any pre-configured scope."
+commands.allow = ["native_watch"]
+
+[[permission]]
+identifier = "deny-native-watch"
+description = "Denies the native_watch command without any pre-configured scope."
+commands.deny = ["native_watch"]

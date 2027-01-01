@@ -4,7 +4,7 @@
 //! leaves a broken file and finished files stay finished.
 
 use super::manifest::{group_ranges, Entry, Range};
-use crate::util::fsx::write_bytes_atomic;
+use crate::util::fsx::{replace_file, tmp_path, write_bytes_atomic};
 use flate2::read::GzDecoder;
 use sha2::{Digest, Sha256};
 use std::io::Read;
@@ -19,6 +19,8 @@ const CONNECTIONS: usize = 8;
 const PIECE: u64 = 4 << 20;
 const TRIES: u32 = 4;
 const STALL: Duration = Duration::from_secs(60);
+/// A single file larger than this is written to disk piece by piece instead of held in memory.
+const STREAM_OVER: u64 = 64 << 20;
 
 /// Shared by every piece of one download: progress in bytes and the cancel switch.
 #[derive(Clone)]
@@ -68,11 +70,8 @@ pub async fn download(job: &Job, entries: Vec<Entry>) -> Result<(), String> {
             loop {
                 let next = queue.lock().map_err(|_| "download queue poisoned")?.next();
                 let Some(range) = next else { return Ok::<(), String>(()) };
-                let body = fetch_range(job, &range, &slots).await?;
-                let root = job.root.clone();
-                tokio::task::spawn_blocking(move || write_range(&root, &range, &body))
-                    .await
-                    .map_err(|e| e.to_string())??;
+                let range = Arc::new(range);
+                if streams(&range) { stream_file(job, range, &slots).await? } else { fetch_in_memory(job, range, &slots).await? }
             }
         }
     };
@@ -81,29 +80,107 @@ pub async fn download(job: &Job, entries: Vec<Entry>) -> Result<(), String> {
     Ok(())
 }
 
-// shortcut: a range (up to one whole file, at most ~400 MB for a map) is held in memory before its check;
-// stream large files to disk if memory use becomes a problem on small PCs.
-async fn fetch_range(job: &Job, range: &Range, slots: &Arc<Semaphore>) -> Result<Vec<u8>, String> {
+/// One big file (a ~300 MB map) goes straight to disk instead of being held in memory.
+fn streams(range: &Range) -> bool {
+    matches!(range.files.as_slice(), [f] if !f.gz && f.length > STREAM_OVER)
+}
+
+/// Where a fetched piece goes: (offset in the pack, bytes). Runs on a blocking thread.
+type Sink = Arc<dyn Fn(u64, Vec<u8>) -> Result<(), String> + Send + Sync>;
+
+/// Fetches every piece of `range` (at most CONNECTIONS at once) and hands each to `sink`.
+async fn fetch_pieces(job: &Job, range: &Range, slots: &Arc<Semaphore>, sink: Sink) -> Result<(), String> {
     let url = range.url();
     let mut set = JoinSet::new();
-    let mut count = 0;
     let mut a = range.start;
     while a < range.end {
         let b = (a + PIECE).min(range.end);
-        let (job, url, slots, index) = (job.clone(), url.clone(), slots.clone(), count);
+        let (job, url, slots, sink) = (job.clone(), url.clone(), slots.clone(), sink.clone());
         set.spawn(async move {
             let _slot = slots.acquire_owned().await.map_err(|e| e.to_string())?;
-            piece(&job, &url, a, b).await.map(|bytes| (index, bytes))
+            let bytes = piece(&job, &url, a, b).await?;
+            tokio::task::spawn_blocking(move || sink(a, bytes)).await.map_err(|e| e.to_string())?
         });
-        count += 1;
         a = b;
     }
-    let mut parts = vec![Vec::new(); count];
     while let Some(joined) = set.join_next().await {
-        let (index, bytes) = joined.map_err(|e| e.to_string())??;
-        parts[index] = bytes;
+        joined.map_err(|e| e.to_string())??;
     }
-    Ok(parts.concat())
+    Ok(())
+}
+
+/// Small files, merged into one range of at most 64 MB: checked and written once all bytes are in.
+async fn fetch_in_memory(job: &Job, range: Arc<Range>, slots: &Arc<Semaphore>) -> Result<(), String> {
+    let size = usize::try_from(range.end - range.start).map_err(|e| e.to_string())?;
+    let body = Arc::new(Mutex::new(vec![0u8; size]));
+    let (into, start) = (body.clone(), range.start);
+    let sink: Sink = Arc::new(move |offset, bytes| {
+        let at = usize::try_from(offset - start).map_err(|e| e.to_string())?;
+        into.lock().map_err(|_| "download buffer poisoned")?[at..at + bytes.len()].copy_from_slice(&bytes);
+        Ok(())
+    });
+    fetch_pieces(job, &range, slots, sink).await?;
+    let root = job.root.clone();
+    tokio::task::spawn_blocking(move || {
+        let body = body.lock().map_err(|_| "download buffer poisoned")?;
+        write_range(&root, &range, &body)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// A big file: each piece is written at its place in `<file>.tmp`, then the whole file is checked and renamed.
+async fn stream_file(job: &Job, range: Arc<Range>, slots: &Arc<Semaphore>) -> Result<(), String> {
+    let entry = range.files[0].clone();
+    let target = job.root.join(&entry.path);
+    let tmp = tmp_path(&target);
+    let saving = |e: std::io::Error| format!("could not save {}: {e}", entry.path);
+    if let Some(dir) = target.parent() {
+        std::fs::create_dir_all(dir).map_err(saving)?;
+    }
+    let file = std::fs::File::create(&tmp).map_err(saving)?;
+    file.set_len(entry.size).map_err(saving)?;
+    let (file, start) = (Arc::new(file), range.start);
+    let sink: Sink = Arc::new(move |offset, bytes| write_at(&file, offset - start, &bytes).map_err(|e| e.to_string()));
+    fetch_pieces(job, &range, slots, sink).await?;
+    tokio::task::spawn_blocking(move || {
+        if !file_matches(&tmp, &entry) {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(format!("{} arrived damaged", entry.path));
+        }
+        replace_file(&tmp, &target).map_err(|e| format!("could not save {}: {e}", entry.path))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn write_at(file: &std::fs::File, mut offset: u64, mut bytes: &[u8]) -> std::io::Result<()> {
+    use std::os::windows::fs::FileExt;
+    while !bytes.is_empty() {
+        let written = file.seek_write(bytes, offset)?;
+        bytes = &bytes[written..];
+        offset += written as u64;
+    }
+    Ok(())
+}
+
+/// The file on disk has the entry's size and sha256 (read in 1 MB blocks, never whole).
+fn file_matches(path: &Path, entry: &Entry) -> bool {
+    let Ok(mut file) = std::fs::File::open(path) else { return false };
+    let mut hash = Sha256::new();
+    let mut block = vec![0u8; 1 << 20];
+    let mut size = 0u64;
+    loop {
+        match file.read(&mut block) {
+            Ok(0) => break,
+            Ok(n) => {
+                hash.update(&block[..n]);
+                size += n as u64;
+            }
+            Err(_) => return false,
+        }
+    }
+    size == entry.size && hex::encode(hash.finalize()) == entry.sha256
 }
 
 /// Bytes `a..b` of `url`, retried a few times; progress is taken back for a failed try.

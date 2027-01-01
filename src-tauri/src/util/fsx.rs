@@ -19,19 +19,30 @@ pub fn copy_dir(from: &Path, to: &Path) -> io::Result<()> {
     Ok(())
 }
 
-/// Writes a file through `<file>.tmp` and a rename, so a crash never leaves half a file. Antivirus
-/// scanners briefly lock a fresh file, so a refused rename is retried for about 10 s.
+/// `<file>.tmp`: where a file is written before it replaces the real one.
+pub fn tmp_path(path: &Path) -> std::path::PathBuf {
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(".tmp");
+    tmp.into()
+}
+
+/// Writes a file through `<file>.tmp` and a rename, so a crash never leaves half a file.
 pub fn write_bytes_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
     }
-    let mut tmp = path.as_os_str().to_owned();
-    tmp.push(".tmp");
+    let tmp = tmp_path(path);
     fs::write(&tmp, data)?;
+    replace_file(&tmp, path)
+}
+
+/// Moves a finished `tmp` over `path`. Antivirus scanners briefly lock a fresh file, so a refused rename
+/// is retried for about 10 s.
+pub fn replace_file(tmp: &Path, path: &Path) -> io::Result<()> {
     let mut attempt = 0u64;
     loop {
         attempt += 1;
-        match fs::rename(&tmp, path) {
+        match fs::rename(tmp, path) {
             Err(error) if attempt < 12 && error.kind() == io::ErrorKind::PermissionDenied => {
                 std::thread::sleep(std::time::Duration::from_millis((150 * attempt).min(2000)));
             }

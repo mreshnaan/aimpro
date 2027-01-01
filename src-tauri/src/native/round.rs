@@ -147,6 +147,19 @@ pub fn command_message(kind: &str, storage: Option<&Value>, locked: Option<&str>
         // Resume and replay carry the current settings, so pause-menu changes apply without a restart.
         ("resume" | "replay", Some(storage)) => Some(json!({ "type": kind, "storage": settings_of(storage, locked) })),
         ("start" | "resume" | "quit-round" | "handback" | "restart", _) => Some(json!({ "type": kind })),
+        // Watch bar controls: seek (seconds), speed, paused.
+        ("watch-control", Some(control)) => {
+            let mut message = json!({ "type": kind });
+            for key in ["seek", "speed"] {
+                if let Some(n) = control.get(key).and_then(Value::as_f64).filter(|n| n.is_finite()) {
+                    message[key] = n.into();
+                }
+            }
+            if let Some(paused) = control.get("paused").filter(|v| v.is_boolean()) {
+                message["paused"] = paused.clone();
+            }
+            Some(message)
+        }
         _ => None,
     }
 }

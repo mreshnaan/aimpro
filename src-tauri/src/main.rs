@@ -43,7 +43,7 @@ fn main() {
             bk::backups_import,
             media::hitsound_pick, media::hitsound_read, media::valorant_choose,
             nt::native_state, nt::native_warm, nt::native_load, nt::native_cmd, nt::native_prepare_skin,
-            nt::native_install, nt::native_install_cancel, nt::native_uninstall,
+            nt::native_install, nt::native_install_cancel, nt::native_uninstall, nt::native_watch,
         ])
         .setup(|app| setup::run(app))
         .build(tauri::generate_context!())

@@ -43,6 +43,7 @@ const COMMANDS: &[&str] = &[
     "native_install",
     "native_install_cancel",
     "native_uninstall",
+    "native_watch",
 ];
 
 fn main() {

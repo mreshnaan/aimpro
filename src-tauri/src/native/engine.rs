@@ -84,21 +84,23 @@ impl Engine {
         }
     }
 
-    /// Asks the engine to close, and kills it if it has not after 1.5 s. Blocks (used on uninstall and app exit).
+    /// Asks the engine to close, and kills it if it has not after 1.5 s. Blocks (uninstall, a new map, app exit).
     pub fn shutdown_blocking(&self) {
         if !self.send(&json!({ "type": "shutdown" })) {
             return;
         }
-        for _ in 0..15 {
+        // 1.5 s to close by itself, then killed; either way, wait (up to 3.5 s) until its task has let go.
+        for tick in 0..35 {
             std::thread::sleep(Duration::from_millis(100));
             if !self.running() {
                 return;
             }
+            if tick == 15 {
+                if let Some(kill) = self.link.lock().ok().and_then(|mut l| l.as_mut().and_then(|l| l.kill.take())) {
+                    let _ = kill.send(());
+                }
+            }
         }
-        if let Some(kill) = self.link.lock().ok().and_then(|mut l| l.as_mut().and_then(|l| l.kill.take())) {
-            let _ = kill.send(());
-        }
-        std::thread::sleep(Duration::from_millis(200));
     }
 
     fn start(self: &Arc<Self>, window: &WebviewWindow) -> Result<watch::Receiver<Hello>, String> {

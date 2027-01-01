@@ -72,15 +72,15 @@ impl Install {
         result
     }
 
-    /// Fetches a map's files if they are not there yet; `progress(0..1)` while it runs.
-    pub async fn ensure_map(&self, map: &str, progress: impl Fn(f64) + Send + Sync) -> Result<(), String> {
+    /// Fetches a map's files if they are not there yet; `progress(0..1)` while it runs. True when it fetched any.
+    pub async fn ensure_map(&self, map: &str, progress: impl Fn(f64) + Send + Sync) -> Result<bool, String> {
         let list: Vec<Entry> = crate::util::json::read_value(&self.dir.join(FILE_LIST))
             .and_then(|v| serde_json::from_value(v).ok())
             .unwrap_or_default();
         let wanted: Vec<Entry> = list.into_iter().filter(|e| map_of(&e.path) == Some(map)).collect();
         let todo = download::missing(&self.dir, &wanted);
         if todo.is_empty() {
-            return Ok(());
+            return Ok(false);
         }
         log::info!("native engine: downloading map {map} ({} files)", todo.len());
         self.run(|job| async move {
@@ -95,6 +95,7 @@ impl Install {
             tokio::select! { r = download::download(&job, todo) => r, () = ticker => Ok(()) }
         })
         .await
+        .map(|()| true)
         .map_err(|e| format!("Could not download the map: {e}"))
     }
 
