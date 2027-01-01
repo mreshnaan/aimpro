@@ -87,7 +87,7 @@
       profile: async () => null, onFlush() {},
     }),
     restart: () => send("app_restart"),
-    // Custom skins for the native engine (Collection); downloads come from AimPro's open-aim-backup repo.
+    // Custom skins for the native engine (Collection); downloads come from AimPro's aim-pro-backup repo.
     skins: api({
       list: (retry) => invoke("skins_list", { retry: retry === true }),
       preview: (id) => invoke("skins_preview", { id: String(id) }).then((bytes) => (bytes && bytes.byteLength ? new Uint8Array(bytes) : null)),

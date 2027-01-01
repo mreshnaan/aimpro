@@ -1,5 +1,5 @@
 // Updates the game files and upstream UI sources from AimPro's copy of open-aim
-// (github.com/mreshnaan/open-aim-backup, mirrored with permission from github.com/unkwsr/open-aim).
+// (github.com/mreshnaan/aim-pro-backup, mirrored with permission from github.com/unkwsr/open-aim).
 // Downloads only the folders this build uses into a temporary clone, then replaces
 //   resources/web       base/, site/ (upstream app/site), studio/ (app/studio), site_meta.json, training-set.json
 //   resources/upstream  the UI scripts, styles and language files the build reads (lib/inject.mjs, lib/patches.mjs)
@@ -15,7 +15,7 @@ import { UPSTREAM, WEB } from "./lib/paths.mjs";
 import { UPSTREAM_FILES } from "./lib/ui-sources.mjs";
 import { PATCH_SOURCE } from "./lib/patches.mjs";
 
-const REPO = "https://github.com/mreshnaan/open-aim-backup";
+const REPO = "https://github.com/mreshnaan/aim-pro-backup";
 // The backup holds one snapshot of open-aim on main (its v2.0.0 release files are attached as a release).
 const REF = process.argv[2] || "main";
 const SPARSE = [

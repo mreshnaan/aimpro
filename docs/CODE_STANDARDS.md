@@ -112,7 +112,7 @@ util/       shared helpers: JSON (util/json.rs), files (util/fsx.rs), time
 
 ## 7. Updating from upstream
 
-1. Copy the new open-aim release into github.com/mreshnaan/open-aim-backup first: its files on `main` and its
+1. Copy the new open-aim release into github.com/mreshnaan/aim-pro-backup first: its files on `main` and its
    release files under the same tag. AimPro downloads only from the backup. Then `npm run sync-upstream`
    (or `npm run sync-upstream -- <tag>`), then `npm run prepare-game`.
 2. Read upstream's `app/main.js`, `app/preload.js` and the ported modules (`PORTED_FILES` in `ui-sources.mjs`) for

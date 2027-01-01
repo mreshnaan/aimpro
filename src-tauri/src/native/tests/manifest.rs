@@ -49,5 +49,5 @@ fn merges_close_files_of_one_pack() {
         (3, 0, MAX_RANGE, 1),
         (3, MAX_RANGE, MAX_RANGE + 1, 1),
     ]);
-    assert_eq!(ranges[0].url(), "https://github.com/mreshnaan/open-aim-backup/releases/download/v2.0.0/openVaim-pack-1.bin");
+    assert_eq!(ranges[0].url(), "https://github.com/mreshnaan/aim-pro-backup/releases/download/v2.0.0/openVaim-pack-1.bin");
 }

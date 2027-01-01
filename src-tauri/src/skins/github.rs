@@ -7,7 +7,7 @@ use serde_json::Value;
 use std::time::Duration;
 
 /// AimPro's copy of open-aim, whose `CustomSkins` folder is the Collection's download catalog.
-const REPO: &str = "mreshnaan/open-aim-backup";
+const REPO: &str = "mreshnaan/aim-pro-backup";
 const BRANCH: &str = "main";
 const MIB: usize = 1024 * 1024;
 
