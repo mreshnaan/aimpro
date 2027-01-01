@@ -2,6 +2,7 @@
 
 use crate::error::{cmd_err, CmdResult};
 use crate::state::SharedState;
+use crate::studio::library::moves_of;
 use serde_json::{Map, Value};
 use tauri::State;
 
@@ -53,7 +54,9 @@ pub fn studio_runs(state: S) -> Vec<Value> {
 #[tauri::command]
 pub fn studio_save_run(state: S, payload: Value) -> CmdResult<Value> {
     let track = field(&payload, "track").ok_or("That isn't a recorded run.")?;
-    let track = Value::Object(["hz", "secs", "p"].iter().filter_map(|k| Some(((*k).to_string(), track.get(*k)?.clone()))).collect());
+    let mut kept: Map<String, Value> = ["hz", "secs", "p"].iter().filter_map(|k| Some(((*k).to_string(), track.get(*k)?.clone()))).collect();
+    kept.extend(moves_of(&track));
+    let track = Value::Object(kept);
     let place = payload.get("place").and_then(Value::as_str).filter(|p| !p.is_empty()).unwrap_or("range");
     let fields = Map::from_iter([("place".into(), Value::from(place)), ("track".into(), track)]);
     state.studio.runs.save(payload.get("name"), fields)

@@ -30,6 +30,10 @@ pub fn run(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     migrate::import_electron_data(&paths, &app_data_parent);
     let mut state = AppState::new(paths, pick_port());
     state.backups.on_startup();
+    // A restore may have brought back shell-settings.json.
+    if let Ok(settings) = state.settings.get_mut() {
+        *settings = state.settings_file.load();
+    }
     state.inject = Injections::load(&state.paths.inject);
     let state: SharedState = Arc::new(state);
 

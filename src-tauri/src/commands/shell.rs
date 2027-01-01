@@ -1,6 +1,7 @@
-//! Window and app commands: fullscreen, quit/restart, VSync, links, diagnostics files.
+//! Window and app commands: fullscreen and display mode, quit/restart, links, diagnostics files.
 
 use crate::error::{cmd_err, CmdResult};
+use crate::settings::WINDOWED;
 use crate::state::SharedState;
 use crate::util::json::write_atomic;
 use crate::util::time::iso_now;
@@ -21,10 +22,10 @@ pub fn app_restart(app: AppHandle) {
 }
 
 /// The game's own fullscreen requests become window fullscreen, which only F11 leaves,
-/// so Esc stays usable in a round.
+/// so Esc stays usable in a round. Display mode Windowed stays a window.
 #[tauri::command]
-pub fn set_fullscreen(window: WebviewWindow) -> CmdResult<()> {
-    if !window.is_fullscreen().map_err(cmd_err)? {
+pub fn set_fullscreen(state: State<'_, SharedState>, window: WebviewWindow) -> CmdResult<()> {
+    if state.display_mode() != WINDOWED && !window.is_fullscreen().map_err(cmd_err)? {
         window.set_fullscreen(true).map_err(cmd_err)?;
     }
     Ok(())
@@ -36,10 +37,17 @@ pub fn toggle_fullscreen(window: WebviewWindow) -> CmdResult<()> {
     window.set_fullscreen(!on).map_err(cmd_err)
 }
 
-/// Saved now, applied at the next start (Chromium reads its switches only at launch).
+/// Settings > Video > Display mode: 0 Fullscreen, 1 Windowed fullscreen, 2 Windowed. Applied at once.
 #[tauri::command]
-pub fn save_vsync(state: State<'_, SharedState>, on: bool) -> CmdResult<()> {
-    state.save_vsync(on).map_err(cmd_err)
+pub fn set_display_mode(state: State<'_, SharedState>, window: WebviewWindow, mode: u8) -> CmdResult<()> {
+    if mode > WINDOWED {
+        return Err("Unknown display mode.".into());
+    }
+    if mode == state.display_mode() {
+        return Ok(());
+    }
+    state.save_display_mode(mode).map_err(cmd_err)?;
+    crate::window::apply_display_mode(&window, mode).map_err(cmd_err)
 }
 
 /// Opens a web link in the player's browser (http and https only).

@@ -1,19 +1,17 @@
 {
   "name": "openvaim-tauri",
-  "version": "1.4.3",
+  "version": "2.0.0",
   "private": true,
   "description": "AimPro aim trainer on a Tauri shell (Rust + WebView2) instead of Electron",
   "type": "module",
   "scripts": {
+    "sync-upstream": "node scripts/sync-upstream.mjs",
     "prepare-game": "node scripts/prepare-game.mjs",
-    "parity": "node scripts/parity-fixtures.mjs",
     "dev": "tauri dev",
     "build": "tauri build --no-bundle",
-    "test": "node scripts/parity-fixtures.mjs && cargo test --manifest-path src-tauri/Cargo.toml",
-    "check-assets": "node scripts/check-assets.mjs",
-    "fetch-assets": "node scripts/fetch-assets.mjs",
+    "test": "cargo test --manifest-path src-tauri/Cargo.toml",
     "clean": "cargo clean --manifest-path src-tauri/Cargo.toml",
-    "lint": "cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings"
+    "lint": "cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"

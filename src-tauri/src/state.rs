@@ -19,8 +19,6 @@ pub struct AppState {
     pub inject: Injections,
     pub settings_file: SettingsFile,
     pub settings: Mutex<ShellSettings>,
-    /// VSync as Chromium was started with (a change applies after a restart).
-    pub vsync_at_start: bool,
 }
 
 pub type SharedState = Arc<AppState>;
@@ -36,7 +34,6 @@ impl AppState {
             backups: Backups::new(&paths),
             meta: SiteMeta::load(&paths.site_meta),
             inject: Injections::default(),
-            vsync_at_start: settings.vsync,
             settings: Mutex::new(settings),
             settings_file,
             paths,
@@ -48,13 +45,13 @@ impl AppState {
         format!("http://localhost:{}", self.port)
     }
 
-    pub fn save_vsync(&self, on: bool) -> std::io::Result<()> {
-        let mut settings = self.settings.lock().map_err(|_| std::io::Error::other("settings poisoned"))?;
-        settings.vsync = on;
-        self.settings_file.save(&settings)
+    pub fn display_mode(&self) -> u8 {
+        self.settings.lock().map_or(crate::settings::WINDOWED_FULLSCREEN, |s| s.display_mode())
     }
 
-    pub fn vsync_saved(&self) -> bool {
-        self.settings.lock().map_or(self.vsync_at_start, |s| s.vsync)
+    pub fn save_display_mode(&self, mode: u8) -> std::io::Result<()> {
+        let mut settings = self.settings.lock().map_err(|_| std::io::Error::other("settings poisoned"))?;
+        settings.display_mode = Some(mode);
+        self.settings_file.save(&settings)
     }
 }

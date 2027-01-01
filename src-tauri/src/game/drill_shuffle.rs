@@ -7,8 +7,28 @@ use crate::util::json::truthy;
 use serde_json::Value;
 use std::collections::HashSet;
 
+const AGENTS: [&str; 29] = [
+    "phoenix", "astra", "breach", "brimstone", "chamber", "clove", "cypher", "deadlock", "fade", "gekko", "harbor",
+    "iso", "jett", "kayo", "killjoy", "miks", "neon", "omen", "raze", "reyna", "sage", "skye", "sova", "tejo", "veto",
+    "viper", "vyse", "waylay", "yoru",
+];
 const RIFLES: [&str; 2] = ["vandal", "phantom"];
 const DRILL_AGENTS: [&str; 1] = ["jett"];
+
+/// The agents a drill's bots are drawn from: Jett only, unless the scene asks for `aimShuffle.agentCount` (Fracture
+/// main drills: 2). Then Jett plus others, picked once per drill code so every start gets the same pair.
+fn agent_pool(scene: &Value, fixed_key: Option<&str>) -> Vec<&'static str> {
+    let count = scene.pointer("/aimShuffle/agentCount").and_then(Value::as_f64).map_or(0, |n| n.trunc() as i64);
+    if count <= 1 {
+        return DRILL_AGENTS.to_vec();
+    }
+    let key = fixed_key.filter(|k| !k.is_empty()).or_else(|| scene.get("shareCode").and_then(Value::as_str)).unwrap_or("");
+    let others: Vec<&str> = AGENTS.iter().copied().filter(|a| *a != "jett").collect();
+    let mut pool = vec!["jett"];
+    pool.extend(shuffle(&others, &mut seeded(&format!("drill-agents:{key}"))));
+    pool.truncate(count as usize);
+    pool
+}
 
 /// Upstream's seeded generator (FNV-1a hash of the key, then a mulberry32-style step), bit for bit.
 fn seeded(key: &str) -> impl FnMut() -> f64 {
@@ -46,6 +66,7 @@ pub fn shuffle_scene(scene: Value, fixed_key: Option<&str>) -> Value {
         None => Box::new(rand::random::<f64>),
     };
     let mut random = rand::random::<f64>;
+    let agents = agent_pool(&scene, fixed_key);
 
     let crouchable: Vec<usize> = (0..groups.len()).filter(|&i| truthy(groups[i].get("crouchable"))).collect();
     let crouch_count = crouch.as_ref().and_then(Value::as_f64).map_or(0, |n| n.max(0.0) as usize);
@@ -57,7 +78,7 @@ pub fn shuffle_scene(scene: Value, fixed_key: Option<&str>) -> Value {
             None
         } else {
             if bag.is_empty() {
-                bag = shuffle(&DRILL_AGENTS, &mut pick);
+                bag = shuffle(&agents, &mut pick);
             }
             bag.pop()
         };

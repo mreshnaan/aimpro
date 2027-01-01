@@ -1,5 +1,6 @@
 //! The drill catalog the lobby reads: bundled drills (training-set.json), the player's own names
-//! for them, and the enemy rank picked on each card. Persisted choices live in the data folder.
+//! for them, and the picks made on each card (enemy rank, Match lobby tweaks, Aim Rush bots).
+//! Persisted choices live in the data folder.
 
 use crate::paths::Paths;
 use crate::util::json::{read_value, str_field, write_atomic};
@@ -8,30 +9,38 @@ use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-/// A small `{ key: string }` map saved as one JSON file.
-pub struct StringMapFile {
+/// A small `{ key: value }` map saved as one JSON file.
+pub struct MapFile {
     path: PathBuf,
     values: Mutex<Map<String, Value>>,
 }
 
-impl StringMapFile {
+impl MapFile {
     pub fn load(path: PathBuf) -> Self {
         let values = read_value(&path).and_then(|v| v.as_object().cloned()).unwrap_or_default();
         Self { path, values: Mutex::new(values) }
     }
 
+    pub fn get_value(&self, key: &str) -> Option<Value> {
+        self.values.lock().ok()?.get(key).cloned()
+    }
+
     pub fn get(&self, key: &str) -> Option<String> {
-        self.values.lock().ok()?.get(key).and_then(Value::as_str).map(str::to_string)
+        self.get_value(key)?.as_str().map(str::to_string)
     }
 
     /// Sets (`Some`) or clears (`None`) a key and saves the file.
-    pub fn set(&self, key: &str, value: Option<&str>) -> std::io::Result<()> {
+    pub fn set_value(&self, key: &str, value: Option<Value>) -> std::io::Result<()> {
         let mut values = self.values.lock().map_err(|_| std::io::Error::other("store poisoned"))?;
         match value {
-            Some(v) => values.insert(key.to_string(), Value::from(v)),
+            Some(v) => values.insert(key.to_string(), v),
             None => values.remove(key),
         };
         write_atomic(&self.path, &*values)
+    }
+
+    pub fn set(&self, key: &str, value: Option<&str>) -> std::io::Result<()> {
+        self.set_value(key, value.map(Value::from))
     }
 }
 
@@ -40,8 +49,12 @@ pub struct Catalog {
     pub items: Vec<Value>,
     /// Bundled scenes by share code.
     pub scenes: Map<String, Value>,
-    pub drill_names: StringMapFile,
-    pub enemy_ranks: StringMapFile,
+    pub drill_names: MapFile,
+    pub enemy_ranks: MapFile,
+    /// Round length, headshots only and tracking picks per drill (Match lobby).
+    pub drill_tweaks: MapFile,
+    /// Bot count and Mirror per Aim Rush card.
+    pub aim_rush_room: MapFile,
     lobby_hidden: PathBuf,
 }
 
@@ -56,8 +69,10 @@ impl Catalog {
         Self {
             items: set.get("items").and_then(Value::as_array).cloned().unwrap_or_default(),
             scenes: set.get("scenes").and_then(Value::as_object).cloned().unwrap_or_default(),
-            drill_names: StringMapFile::load(paths.data_file("drill-names.json")),
-            enemy_ranks: StringMapFile::load(paths.data_file("enemy-ranks.json")),
+            drill_names: MapFile::load(paths.data_file("drill-names.json")),
+            enemy_ranks: MapFile::load(paths.data_file("enemy-ranks.json")),
+            drill_tweaks: MapFile::load(paths.data_file("drill-tweaks.json")),
+            aim_rush_room: MapFile::load(paths.data_file("aim-rush-room.json")),
             lobby_hidden: paths.data_file("lobby-hidden.json"),
         }
     }

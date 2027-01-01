@@ -4,7 +4,7 @@
 //! webview opens, because WebView2 keeps its storage files open while it runs.
 
 use crate::paths::Paths;
-use crate::util::fsx::{copy_dir, dir_size, remove_any};
+use crate::util::fsx::{copy_any, dir_size, remove_any};
 use crate::util::json::{read_value, write_atomic};
 use crate::util::time::{epoch_ms, file_stamp};
 use serde_json::{json, Value};
@@ -18,7 +18,7 @@ const MARKER: &str = "Local Storage";
 
 pub struct Backups {
     root: PathBuf,
-    /// `(name inside a backup, live folder)`.
+    /// `(name inside a backup, live folder or file)`.
     entries: Vec<(&'static str, PathBuf)>,
 }
 
@@ -31,6 +31,9 @@ impl Backups {
             ("WebStorage", web.join("WebStorage")),
             ("my-scenarios", paths.data_file("my-scenarios")),
             ("studio-drills", paths.data_file("studio-drills")),
+            ("studio-runs", paths.data_file("studio-runs")),
+            ("studio-bots", paths.data_file("studio-bots")),
+            ("shell-settings.json", paths.data_file("shell-settings.json")),
         ];
         Self { root: paths.backups.clone(), entries }
     }
@@ -55,7 +58,7 @@ impl Backups {
         let dest = self.root.join(&id);
         fs::create_dir(&dest)?;
         for (name, source) in sources.iter().filter(|(_, s)| s.exists()) {
-            copy_dir(source, &dest.join(name))?;
+            copy_any(source, &dest.join(name))?;
         }
         write_atomic(&dest.join("backup.json"), &json!({ "created": epoch_ms(), "reason": reason }))?;
         Ok(id)
@@ -117,8 +120,10 @@ impl Backups {
 
     fn startup_steps(&self) -> io::Result<()> {
         let pending = self.root.join(PENDING);
-        if let Some(id) = read_value(&pending).and_then(|v| v["id"].as_str().map(str::to_string)) {
-            remove_any(&pending)?;
+        // The marker is removed even when damaged, so it can never stop the launch backup.
+        let id = read_value(&pending).and_then(|v| v["id"].as_str().map(str::to_string));
+        remove_any(&pending)?;
+        if let Some(id) = id {
             let from = self.folder(&id)?;
             if from.join(MARKER).is_dir() {
                 self.create("before restore")?;
@@ -142,7 +147,7 @@ impl Backups {
             .filter(|(source, _)| source.exists())
             .collect();
         for (source, live) in &parts {
-            copy_dir(source, &with(live, "new"))?;
+            copy_any(source, &with(live, "new"))?;
         }
         let mut done: Vec<&PathBuf> = Vec::new();
         let result = parts.iter().try_for_each(|(_, live)| {

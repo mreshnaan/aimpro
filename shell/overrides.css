@@ -1,9 +1,16 @@
-/* openVaim Tauri: this build's own changes to the game's look, loaded after upstream's theme.
+/* AimPro: this build's own changes to the game's look, loaded after upstream's theme.
    The upstream game files stay untouched; remove a rule here to bring a part back. */
 
 /* Discord support card (lobby-bar.js): this build has no online features. */
 .es-discord-dock,
 .es-discord-panel,
 .es-discord-toggle {
+  display: none !important;
+}
+
+/* Ko-fi button and supporter perks card (lobby-bar.js): they fund openVaim's online leaderboards, which this
+   build does not have. */
+.es-bar-support,
+.es-perk-card {
   display: none !important;
 }

@@ -91,7 +91,7 @@ body:has(.al-wkload,.tl-wait) .es-startup.su-launch{display:none}
   let launching = fromCreatorPlay || (onLobby && /[?&]pw=/.test(location.search));
   try { if (onLobby && sessionStorage.getItem("review-play")) launching = true; } catch {}
 
-  const MAPS = [["ascent", "Ascent"], ["bonsai", "Split"], ["duality", "Bind"], ["jam", "Lotus"], ["juliett", "Sunset"], ["pitt", "Pearl"], ["plummet", "Abyss"], ["port", "Icebox"], ["rook", "Corrode"], ["triad", "Haven"]];
+  const MAPS = [["ascent", "Ascent"], ["bonsai", "Split"], ["canyon", "Fracture"], ["duality", "Bind"], ["jam", "Lotus"], ["juliett", "Sunset"], ["pitt", "Pearl"], ["plummet", "Abyss"], ["port", "Icebox"], ["rook", "Corrode"], ["triad", "Haven"]];
   const AGENTS = ["astra", "breach", "brimstone", "chamber", "clove", "cypher", "deadlock", "fade", "gekko", "harbor", "iso", "jett", "kayo", "killjoy", "miks", "neon", "omen", "phoenix", "raze", "reyna", "sage", "skye", "sova", "tejo", "veto", "viper", "vyse", "waylay", "yoru"];
   const cover = (m) => `/local/loading/maps/${m}.cover.webp`;
   const art = (a) => `/local/loading/agents/${a === "kayo" ? "kay-o" : a}.webp`;
@@ -104,7 +104,7 @@ body:has(.al-wkload,.tl-wait) .es-startup.su-launch{display:none}
     '<g class="su-brk" fill="none" stroke="#ff4655" stroke-width="3"><path d="M62 40H40v22M158 40h22v22M62 180H40v-22M158 180h22v-22"/></g></svg>' +
     '<div class="su-v"><svg viewBox="0 0 100 100"><polygon points="4,10 30,10 62,90 47,90" fill="#ff4655"/><polygon points="96,10 70,10 52,55 64,72" fill="#ff4655" fill-opacity=".72"/></svg></div></div>' +
     '<div class="su-lock-txt">' + (tag ? `<div class="su-lock-tag"><i></i>${tag}</div>` : "") + '<div class="su-lock-step"></div></div>';
-  const CORNER = '<div class="su-corner"><i></i>AIMPRO</div>';
+  const CORNER = '<div class="su-corner"><i></i>OPENVAIM</div>';
 
   // The Studio home's wall art (site/local/workshop-wall.svg), without its big target.
   const STUDIO_WALL = '<svg class="sw-wall" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>' +
@@ -219,7 +219,7 @@ body:has(.al-wkload,.tl-wait) .es-startup.su-launch{display:none}
     for (const el of document.querySelectorAll("body *")) {
       if (el.children.length || root.contains(el)) continue;
       const t = el.textContent.trim();
-      if (/^(Loading|加载中|正在加载|로딩|불러오는 중|読み込み中|ロード中)/.test(t) && el.offsetParent) return true;
+      if (/^(Loading|加载中|正在加载|로딩|불러오는 중|読み込み中|ロード中|Загрузка)/.test(t) && el.offsetParent) return true;
     }
     return false;
   }

@@ -26,10 +26,12 @@
   } catch (error) { console.warn("New player defaults:", error); }
 
   const api = (map) => Object.freeze(map);
+  let displayMode = SHELL.displayMode;
   const desktop = api({
     valorant: api({
       choose: () => invoke("valorant_choose"),
-      setVsync: (on) => invoke("save_vsync", { on: on === true }),
+      // VSync is always off (upstream video-rows-v1); the imported VALORANT value is not used.
+      setVsync: async () => {},
     }),
     fullscreen: () => send("set_fullscreen"),
     quit: () => send("app_quit"),
@@ -61,7 +63,6 @@
       pick: () => invoke("hitsound_pick"),
       read: () => invoke("hitsound_read"),
     }),
-    setVsync: (on) => send("save_vsync", { on: on === true }),
     frameLog: (report) => send("frame_log", { report }),
     logPreparationError: (report) => invoke("preparation_error", { report }),
     // The detailed performance recorder is a source-checkout test tool upstream; not in this build.
@@ -70,6 +71,16 @@
       profile: async () => null, onFlush() {},
     }),
     restart: () => send("app_restart"),
+    // Settings > Video > Display mode: 0 Fullscreen, 1 Windowed fullscreen, 2 Windowed.
+    display: api({
+      get: () => displayMode,
+      set: (mode) => {
+        mode = Number(mode);
+        if (![0, 1, 2].includes(mode) || mode === displayMode) return;
+        displayMode = mode;
+        send("set_display_mode", { mode });
+      },
+    }),
   });
   Object.defineProperty(window, "__aimDesktop", { value: desktop, enumerable: false });
 
@@ -77,10 +88,11 @@
   window.aimDesktop = {
     shell: "tauri",
     version: SHELL.version,
-    vsync: SHELL.vsync,
-    vsyncSaved: SHELL.vsyncSaved,
+    vsync: false,
+    vsyncSaved: false,
+    installed: true,
     displays: SHELL.displays,
-    setVsync(on) { this.vsyncSaved = on === true; desktop.setVsync(on === true); },
+    setVsync() {},
     restart() { desktop.restart(); },
     pageReady() {},
     pointerLock() {},

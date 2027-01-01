@@ -34,7 +34,7 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             shell::app_quit, shell::app_restart, shell::set_fullscreen, shell::toggle_fullscreen,
-            shell::save_vsync, shell::open_external, shell::frame_log, shell::preparation_error, shell::page_log,
+            shell::set_display_mode, shell::open_external, shell::frame_log, shell::preparation_error, shell::page_log,
             st::studio_list, st::studio_get, st::studio_save, st::studio_remove, st::studio_record,
             st::studio_clear_recording, st::studio_runs, st::studio_save_run, st::studio_rename_run,
             st::studio_remove_run, st::studio_bots, st::studio_save_bot, st::studio_rename_bot, st::studio_remove_bot,

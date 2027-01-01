@@ -4,6 +4,7 @@
 pub mod api;
 pub mod drills_api;
 pub mod files;
+pub mod lobby_api;
 pub mod respond;
 
 use crate::state::SharedState;

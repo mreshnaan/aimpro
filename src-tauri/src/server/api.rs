@@ -1,7 +1,7 @@
 //! Local answers for the site's online API. Accounts, leaderboards, polls and the Community
 //! Workshop are not part of this build, so they answer "empty" in the shapes the page expects.
 
-use super::{drills_api, files, respond, Query};
+use super::{drills_api, files, lobby_api, respond, Query};
 use crate::state::AppState;
 use crate::util::json::ok_envelope;
 use crate::util::time::iso_now;
@@ -62,6 +62,9 @@ pub async fn route(state: &AppState, method: &Method, requested: &str, query: &Q
         "/aim/studio" | "/studio" => respond::redirect(files::STUDIO_PATH),
         "/api/local/drill-rename" => drills_api::rename(state, query, headers),
         "/api/local/enemy-rank" => drills_api::enemy_rank(state, query, headers),
+        "/api/local/drill-tweaks" => lobby_api::drill_tweaks(state, query, headers),
+        "/api/local/aim-rush-room" => lobby_api::aim_rush_room(state, query, headers),
+        "/api/local/drill-plan" => lobby_api::drill_plan(state, query),
         drills_api::WORKSHOP_LIST => return drills_api::training_list(state),
         _ if REMOVED_SCRIPTS.contains(&requested) => respond::empty("text/javascript"),
         _ if REMOVED_STYLES.contains(&requested) => respond::empty("text/css"),

@@ -192,7 +192,8 @@ pub async fn serve(state: &AppState, requested: &str) -> Response {
 /// `/_aim_lang/<code>.js`: a language pack (English needs none).
 pub async fn language_pack(state: &AppState, name: &str) -> Response {
     let code = name.trim_end_matches(".js");
-    if !["ko", "ja", "zh"].contains(&code) {
+    // Same list as scripts/lib/ui-sources.mjs LANG_CODES (English has no pack).
+    if !["ko", "ja", "zh", "ru", "pt-BR"].contains(&code) {
         return respond::status_only(axum::http::StatusCode::NOT_FOUND);
     }
     stream(&state.paths.lang.join(format!("{code}.js")), "text/javascript").await

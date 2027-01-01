@@ -7,7 +7,7 @@ const COMMANDS: &[&str] = &[
     "app_restart",
     "set_fullscreen",
     "toggle_fullscreen",
-    "save_vsync",
+    "set_display_mode",
     "open_external",
     "frame_log",
     "preparation_error",

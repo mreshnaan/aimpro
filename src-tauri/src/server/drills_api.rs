@@ -1,10 +1,11 @@
-//! Drill endpoints: the lobby's training list, scenes (with shuffle and enemy rank applied),
-//! enemy-rank picks and drill renames. Ports of the matching routes in upstream `main.js`.
+//! Drill endpoints: the lobby's training list, scenes (with shuffle, enemy rank, Aim Rush room and
+//! Match lobby tweaks applied), enemy-rank picks and drill renames. Ports of the matching routes in
+//! upstream `main.js`.
 
 use super::files::resolve_base;
 use super::respond;
 use super::Query;
-use crate::game::{drill_shuffle, enemy_rank};
+use crate::game::{aim_rush_room, drill_shuffle, drill_tweaks, enemy_rank};
 use crate::state::AppState;
 use crate::studio::drills::Entry;
 use crate::util::json::{clip, ok_envelope, read_value, str_field, truthy};
@@ -16,7 +17,7 @@ use std::collections::HashSet;
 pub const WORKSHOP_LIST: &str = "/prod-api/api/v1/public/val/aimlab/workshop";
 pub const SCENE_PREFIX: &str = "/prod-api/api/v1/public/val/aimlab/scenes/";
 
-fn is_code(code: &str) -> bool {
+pub(super) fn is_code(code: &str) -> bool {
     (1..=64).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
 
@@ -25,17 +26,12 @@ fn is_share_code(code: &str) -> bool {
 }
 
 /// Writes from the page carry `X-Aim-Local: 1`, so another web page cannot change a drill.
-fn is_local_write(headers: &HeaderMap) -> bool {
+pub(super) fn is_local_write(headers: &HeaderMap) -> bool {
     headers.get("x-aim-local").is_some_and(|v| v == "1")
 }
 
 fn own<'a>(mine: &'a [Entry], code: &str) -> Option<&'a Entry> {
     mine.iter().find(|e| e.code() == code)
-}
-
-/// The card type (`hold`, `aim`, ...) of a bundled or own drill.
-fn drill_type<'a>(state: &'a AppState, mine: &'a [Entry], code: &str) -> Option<&'a str> {
-    state.catalog.item(code).or_else(|| own(mine, code).map(|e| &e.item)).and_then(|i| i.get("type")?.as_str())
 }
 
 /// A scene the game ships as a file (`base/.../scenes/<code>`), unwrapped from its envelope.
@@ -44,7 +40,7 @@ fn shipped_scene(state: &AppState, code: &str) -> Option<Value> {
     Some(if truthy(value.get("data")) { value["data"].clone() } else { value })
 }
 
-fn local_scene(state: &AppState, mine: &[Entry], code: &str) -> Option<Value> {
+pub(super) fn local_scene(state: &AppState, mine: &[Entry], code: &str) -> Option<Value> {
     own(mine, code).map(|e| e.scene.clone())
         .or_else(|| state.catalog.scenes.get(code).cloned())
         .or_else(|| is_code(code).then(|| shipped_scene(state, code)).flatten())
@@ -67,22 +63,27 @@ pub fn training_list(state: &AppState) -> Option<Response> {
     Some(respond::json(&list))
 }
 
-/// A scene for the game to load, with the drill's shuffle and the picked enemy rank applied.
+/// A scene for the game to load, with the drill's shuffle, the picked enemy rank and its tweaks applied.
 pub fn scene(state: &AppState, code: &str) -> Option<Response> {
     let mine = state.studio.own_entries();
-    let picked = state.catalog.enemy_ranks.get(code);
-    let found = own(&mine, code).map(|e| (e.scene.clone(), true))
-        .or_else(|| state.catalog.bundled_scene(code).map(|s| (s, false)));
+    let catalog = &state.catalog;
+    let picked = catalog.enemy_ranks.get(code);
+    let tweaks = catalog.drill_tweaks.get_value(code);
+    let bundled = || {
+        let scene = catalog.bundled_scene(code)?;
+        Some(if aim_rush_room::is_card(code) { aim_rush_room::apply(scene, catalog.aim_rush_room.get_value(code).as_ref()) } else { scene })
+    };
+    let found = own(&mine, code).map(|e| (e.scene.clone(), true)).or_else(|| bundled().map(|s| (s, false)));
     if let Some((scene, is_own)) = found {
-        let hold = enemy_rank::is_hold_site(&scene, drill_type(state, &mine, code));
         let shuffled = drill_shuffle::shuffle_scene(scene, Some(code));
-        let data = enemy_rank::scene_with_rank(shuffled, picked.as_deref(), Some(hold), is_own);
-        return Some(respond::json(&ok_envelope(data)));
+        let ranked = enemy_rank::scene_with_rank(shuffled, picked.as_deref(), is_own);
+        return Some(respond::json(&ok_envelope(drill_tweaks::apply(ranked, tweaks.as_ref()))));
     }
     // A scene the game ships: the rank's rules apply to it too, picked or not.
     let mut file = read_value(&resolve_base(state, &format!("{SCENE_PREFIX}{code}"))?)?;
     if truthy(file.get("data")) {
-        file["data"] = enemy_rank::scene_with_rank(file["data"].take(), picked.as_deref(), None, false);
+        let ranked = enemy_rank::scene_with_rank(file["data"].take(), picked.as_deref(), false);
+        file["data"] = drill_tweaks::apply(ranked, tweaks.as_ref());
         return Some(respond::json(&file));
     }
     None
@@ -117,7 +118,7 @@ pub fn enemy_rank(state: &AppState, query: &Query, headers: &HeaderMap) -> Respo
         if bundled && truthy(scene.get("aimShuffle")) { card["isNew"] = json!(true); }
         if bundled { card["renamable"] = json!(true); }
         if card["eligible"] == json!(true) {
-            card["healFrom"] = json!(enemy_rank::heal_from(&scene, drill_type(state, &mine, c)));
+            card["healFrom"] = Value::Null; // the rank no longer refills HP (upstream rank-refill-removed-v1)
         }
         cards.insert(c.into(), card);
     }

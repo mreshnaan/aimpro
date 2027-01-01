@@ -1,7 +1,7 @@
 //! Enemy rank for a drill (port of upstream `app/enemy-rank.js`). A rank sets how fast and how
-//! accurately every bot shoots back; higher ranks also make dying end the round and refill HP.
+//! accurately every bot shoots back, and dying ends the round. HP refill stays the drill's own setting.
 
-use super::scene::{bots, bots_mut, parse_doc, with_doc};
+use super::scene::{self, parse_doc, with_doc};
 use crate::util::json::{js_number, truthy};
 use serde_json::{json, Value};
 
@@ -34,8 +34,6 @@ pub const RANKS: [Rank; 10] = [
     rank("immortal", "Immortal", [0.22, 0.3], 1.6, true, "#e0475e"),
     rank("radiant", "Radiant", [0.17, 0.23], 1.1, true, "#ffe08a"),
 ];
-const HEAL_FROM: &str = "immortal";
-const HEAL_FROM_HOLD_SITE: &str = "diamond";
 
 fn index_of(id: &str) -> Option<usize> {
     RANKS.iter().position(|r| r.id == id)
@@ -43,6 +41,15 @@ fn index_of(id: &str) -> Option<usize> {
 
 pub fn is_rank(id: Option<&str>) -> bool {
     id.and_then(index_of).is_some()
+}
+
+/// The bots a rank applies to. Raze Intercept runs its own rocket attack and retry loop, so it has none.
+fn bots(doc: &Value) -> Vec<&Value> {
+    if truthy(doc.pointer("/rules/razeIntercept")) { Vec::new() } else { scene::bots(doc) }
+}
+
+fn bots_mut(doc: &mut Value) -> Vec<&mut Value> {
+    if truthy(doc.pointer("/rules/razeIntercept")) { Vec::new() } else { scene::bots_mut(doc) }
 }
 
 fn is_shooter(behavior: &Value) -> bool {
@@ -98,8 +105,9 @@ fn shooter(id: &str, old: Option<&Value>) -> Value {
     })
 }
 
-/// A copy of the document with every bot's shooting replaced by the rank's.
-pub fn apply_rank(doc: &Value, id: &str) -> Value {
+/// A copy of the document with every bot's shooting replaced by the rank's. With `keep_silent` (the player's own
+/// drill), bots set to "Doesn't shoot" stay silent.
+pub fn apply_rank(doc: &Value, id: &str, keep_silent: bool) -> Value {
     let mut out = doc.clone();
     for bot in bots_mut(&mut out) {
         if !truthy(bot.get("behaviors")) {
@@ -107,6 +115,9 @@ pub fn apply_rank(doc: &Value, id: &str) -> Value {
         }
         let Some(list) = bot["behaviors"].as_array_mut() else { continue };
         let at = list.iter().position(is_shooter);
+        if keep_silent && at.is_none() {
+            continue;
+        }
         let old = at.map(|i| list.remove(i));
         if id != "off" {
             list.insert(at.unwrap_or(list.len()), shooter(id, old.as_ref()));
@@ -127,28 +138,8 @@ pub fn info(scene: &Value, picked: Option<&str>) -> Value {
     }
 }
 
-/// Hold-site drills (4–5 bots on a real map) refill HP from a lower rank.
-pub fn is_hold_site(scene: &Value, kind: Option<&str>) -> bool {
-    let named_hold = scene.get("name").and_then(Value::as_str).is_some_and(|n| n.to_lowercase().contains("hold"));
-    if !named_hold && kind != Some("hold") {
-        return false;
-    }
-    let Some(doc) = parse_doc(scene) else { return false };
-    match doc.pointer("/environment/map").and_then(Value::as_str) {
-        Some(map) if !map.is_empty() && map != "range" => {}
-        _ => return false,
-    }
-    let groups = scene.pointer("/aimShuffle/groups").and_then(Value::as_array);
-    let count = groups.map_or_else(|| bots(&doc).len(), Vec::len);
-    (4..=5).contains(&count)
-}
-
-pub fn heal_from(scene: &Value, kind: Option<&str>) -> &'static str {
-    if is_hold_site(scene, kind) { HEAL_FROM_HOLD_SITE } else { HEAL_FROM }
-}
-
-/// Death ends the round on every rank; high ranks refill HP on a kill. Returns whether it changed.
-fn rank_rules(doc: &mut Value, id: &str, hold_site: bool, own_drill: bool) -> bool {
+/// Death ends the round on every rank (the ISO ULT duel handles death itself). Returns whether it changed.
+fn rank_rules(doc: &mut Value, id: &str, own_drill: bool) -> bool {
     if id == "off" || own_drill {
         return false;
     }
@@ -156,30 +147,25 @@ fn rank_rules(doc: &mut Value, id: &str, hold_site: bool, own_drill: bool) -> bo
         doc["rules"] = json!({});
     }
     let rules = doc["rules"].as_object_mut().expect("rules object");
-    let snapshot = |r: &serde_json::Map<String, Value>| ["playerDeath", "healOnKill", "healAmount"].map(|k| r.get(k).cloned());
-    let before = snapshot(rules);
-    let threshold = index_of(if hold_site { HEAL_FROM_HOLD_SITE } else { HEAL_FROM });
-    rules.insert("playerDeath".into(), json!("endRound"));
-    if index_of(id) >= threshold {
-        rules.insert("healOnKill".into(), json!(true));
+    let before = rules.get("playerDeath").cloned();
+    if truthy(rules.get("isoDuel")) {
+        rules.remove("playerDeath");
     } else {
-        rules.remove("healOnKill");
+        rules.insert("playerDeath".into(), json!("endRound"));
     }
-    rules.remove("healAmount");
-    snapshot(rules) != before
+    rules.get("playerDeath") != before.as_ref()
 }
 
 /// The scene as the game should load it with the picked (or the drill's own) rank.
-pub fn scene_with_rank(scene: Value, picked: Option<&str>, hold_site: Option<bool>, own_drill: bool) -> Value {
+pub fn scene_with_rank(scene: Value, picked: Option<&str>, own_drill: bool) -> Value {
     let Some(doc) = parse_doc(&scene) else { return scene };
     if bots(&doc).is_empty() {
         return scene;
     }
-    let hold_site = hold_site.unwrap_or_else(|| is_hold_site(&scene, None));
     let made = default_rank(&doc);
     let id = picked.filter(|p| is_rank(Some(p))).unwrap_or(made);
-    let mut next = if id == made { doc } else { apply_rank(&doc, id) };
-    if !rank_rules(&mut next, id, hold_site, own_drill) && id == made {
+    let mut next = if id == made { doc } else { apply_rank(&doc, id, own_drill) };
+    if !rank_rules(&mut next, id, own_drill) && id == made {
         return scene;
     }
     let mut out = with_doc(&scene, next);

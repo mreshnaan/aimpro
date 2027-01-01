@@ -10,7 +10,7 @@
     "allow-app-restart",
     "allow-set-fullscreen",
     "allow-toggle-fullscreen",
-    "allow-save-vsync",
+    "allow-set-display-mode",
     "allow-open-external",
     "allow-frame-log",
     "allow-preparation-error",

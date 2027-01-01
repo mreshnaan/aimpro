@@ -100,6 +100,21 @@ pub fn valid_track(track: Option<&Value>) -> bool {
         && points.is_some_and(|p| p.len() >= 6 && p.len() % 6 == 0 && p.iter().all(|n| finite(Some(n)).is_some()))
 }
 
+/// Movement data recorded with newer runs, kept only when valid (the run still plays without it): `m` has 4
+/// numbers per frame of `p` (movement state, its age, look, move direction) and `agent` is who recorded it.
+pub fn moves_of(track: &Value) -> Map<String, Value> {
+    let frames = track.get("p").and_then(Value::as_array).map_or(0, Vec::len) / 6;
+    let mut out = Map::new();
+    if let Some(m) = track.get("m").filter(|m| m.as_array().is_some_and(|m| m.len() == frames * 4 && m.iter().all(|n| finite(Some(n)).is_some()))) {
+        out.insert("m".into(), m.clone());
+    }
+    let agent = track.get("agent").and_then(Value::as_str);
+    if let Some(agent) = agent.filter(|a| (1..=16).contains(&a.len()) && a.bytes().all(|b| b.is_ascii_lowercase())) {
+        out.insert("agent".into(), json!(agent));
+    }
+    out
+}
+
 const BOT_MOVES: [&str; 6] = ["still", "strafe", "peek", "cross", "patrol", "copycat"];
 
 fn valid_bot(record: &Value) -> bool {
