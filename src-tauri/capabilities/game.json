@@ -37,6 +37,14 @@
     "allow-backups-import",
     "allow-hitsound-pick",
     "allow-hitsound-read",
-    "allow-valorant-choose"
+    "allow-valorant-choose",
+    "allow-native-state",
+    "allow-native-warm",
+    "allow-native-load",
+    "allow-native-cmd",
+    "allow-native-prepare-skin",
+    "allow-native-install",
+    "allow-native-install-cancel",
+    "allow-native-uninstall"
   ]
 }

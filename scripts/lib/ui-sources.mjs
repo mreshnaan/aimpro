@@ -1,10 +1,10 @@
 // Which upstream UI files this build injects into game pages, in upstream's order (app/main.js UI_SCRIPTS).
 // scripts/sync-upstream.mjs copies exactly these into resources/upstream.
 //
-// Left out on purpose (online-only, or the native engine this build does not ship):
+// Left out on purpose (online-only, or replaced by AimPro's own):
 //   aimval-card.js            promo card for a separate app, loads clips from the internet
 //   leaderboards.js           online leaderboards (Discord sign-in)
-//   native-round-ui.js        rounds in the native C++ engine (aimval-engine.exe)
+//   native-round-ui.js        replaced by shell/native-engine.js (the native engine is an optional download here)
 //   discord-status-setting.js Discord rich presence
 //   community-workshop.js, workshop-layout.js/.css, workshop-3d-covers.js   online Community Workshop
 //   release-updates-ui.js/.css  the Electron installer's updater

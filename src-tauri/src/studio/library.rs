@@ -2,7 +2,7 @@
 //! One generic type covers both; each kind supplies its folder, default name and validator.
 
 use crate::util::fsx::{hex_only, json_files, remove_any};
-use crate::util::json::{clip, read_value, write_atomic};
+use crate::util::json::{clip, read_value, str_field, write_atomic};
 use crate::util::time::{now_stamp, random_hex16};
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
@@ -79,7 +79,7 @@ impl Library {
 }
 
 fn created(record: &Value) -> &str {
-    record.get("created").and_then(Value::as_str).unwrap_or("")
+    str_field(record, "created")
 }
 
 fn finite(value: Option<&Value>) -> Option<f64> {

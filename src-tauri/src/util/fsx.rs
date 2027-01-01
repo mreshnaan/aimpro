@@ -19,6 +19,27 @@ pub fn copy_dir(from: &Path, to: &Path) -> io::Result<()> {
     Ok(())
 }
 
+/// Writes a file through `<file>.tmp` and a rename, so a crash never leaves half a file. Antivirus
+/// scanners briefly lock a fresh file, so a refused rename is retried for about 10 s.
+pub fn write_bytes_atomic(path: &Path, data: &[u8]) -> io::Result<()> {
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(".tmp");
+    fs::write(&tmp, data)?;
+    let mut attempt = 0u64;
+    loop {
+        attempt += 1;
+        match fs::rename(&tmp, path) {
+            Err(error) if attempt < 12 && error.kind() == io::ErrorKind::PermissionDenied => {
+                std::thread::sleep(std::time::Duration::from_millis((150 * attempt).min(2000)));
+            }
+            result => return result,
+        }
+    }
+}
+
 /// Copies a file or a folder.
 pub fn copy_any(from: &Path, to: &Path) -> io::Result<()> {
     if from.is_dir() {

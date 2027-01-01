@@ -27,6 +27,17 @@
 
   const api = (map) => Object.freeze(map);
   let displayMode = SHELL.displayMode;
+
+  // Native engine messages arrive from Rust through __aimNativeEmit (src/native/events.rs).
+  const nativeListeners = new Set();
+  Object.defineProperty(window, "__aimNativeEmit", {
+    value: (message) => {
+      for (const listener of nativeListeners) {
+        try { listener(message); } catch (error) { console.warn("native event:", error); }
+      }
+    },
+  });
+  const nativeCmd = (kind, storage) => send("native_cmd", { kind, storage: storage ?? null });
   const desktop = api({
     valorant: api({
       choose: () => invoke("valorant_choose"),
@@ -71,6 +82,24 @@
       profile: async () => null, onFlush() {},
     }),
     restart: () => send("app_restart"),
+    // Optional native engine (Settings > Video > 3D engine); the game's engine slot is
+    // site/local/native-game-bridge.mjs. state().available is false until it is installed.
+    native: api({
+      state: () => invoke("native_state"),
+      warm: () => invoke("native_warm"),
+      load: (doc, brief, storage) => invoke("native_load", { doc, brief: brief ?? null, storage: storage ?? {} }),
+      start: () => nativeCmd("start"),
+      resume: (storage) => nativeCmd("resume", storage),
+      replay: (storage) => nativeCmd("replay", storage),
+      restart: () => nativeCmd("restart"),
+      quit: () => nativeCmd("quit-round"),
+      handback: () => nativeCmd("handback"),
+      prepareSkin: (weapon, storage) => invoke("native_prepare_skin", { weapon: String(weapon), storage }),
+      onEvent: (listener) => { nativeListeners.add(listener); return () => nativeListeners.delete(listener); },
+      install: () => invoke("native_install"),
+      cancelInstall: () => invoke("native_install_cancel"),
+      uninstall: () => invoke("native_uninstall"),
+    }),
     // Settings > Video > Display mode: 0 Fullscreen, 1 Windowed fullscreen, 2 Windowed.
     display: api({
       get: () => displayMode,

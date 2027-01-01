@@ -3,5 +3,6 @@
 pub mod backups;
 mod dialogs;
 pub mod media;
+pub mod native;
 pub mod shell;
 pub mod studio;

@@ -12,7 +12,7 @@ rule changes.
 | `gen/` | Built from the two folders above by `npm run prepare-game`. Git-ignored | **No** |
 | `scripts/` | Node build scripts: `sync-upstream.mjs`, `prepare-game.mjs` | Yes |
 | `scripts/lib/` | One module per build job: paths, UI source list, injection, language packs, bundle patches, rebrand | Yes |
-| `shell/` | AimPro's own page code: the desktop bridge, `brand-name.js`, `overrides.css` | Yes |
+| `shell/` | AimPro's own page code: the desktop bridge, `brand-name.js`, `native-engine.js`, `overrides.css` | Yes |
 | `src-tauri/src/` | The Rust desktop app (see section 4) | Yes |
 | `docs/` | Documentation, including this file | Yes |
 
@@ -29,14 +29,20 @@ This keeps each upstream update to one command, with no merge work.
 ## 2. General rules (every language)
 
 - **One job per file.** A file that needs "and" to describe it should be split.
-- **Keep files short.** Aim for about 300 lines or fewer, tests included. Split by responsibility, not by line
-  count (for example, `game/arenas.rs` was split out of `game/drill_plan.rs`).
+- **Keep files short.** Aim for about 300 lines or fewer. Split by responsibility, not by line count (for
+  example, `game/arenas.rs` was split out of `game/drill_plan.rs`).
 - **Names say what a thing is or does.** Use whole words (`drill_tweaks`, not `dt`) and follow the surrounding
   file's style.
 - **Comments explain why, not what.** Each file starts with a short header saying its job. Public items get a
   one-line doc comment. Mark upstream ports with their source (`port of upstream app/drill-plan.js`).
-- **Smallest complete change.** No options, layers or "for later" code nobody asked for. Reuse an existing
-  helper before writing a new one. Delete dead code instead of leaving it behind.
+- **Smallest complete change.** No options, layers or "for later" code nobody asked for. Delete dead code instead
+  of leaving it behind.
+- **No duplicate code.** Before writing a helper, search for one (`util/`, `scripts/lib/`, the bridge). When the
+  same logic appears a second time, move it into one shared function and call it from both places. For example,
+  `util::fsx::write_bytes_atomic` serves both the JSON stores and the native engine download, and
+  `util::json::str_field` replaces `.get(k).and_then(Value::as_str).unwrap_or("")`. Shared helpers live in
+  `util/` (Rust), `scripts/lib/` (build) or `desktop-bridge.js` (page).
+- **Tests live in a `tests/` folder beside the code they test**, never in the source file (see section 4).
 - **Keep each file's line endings.** Some files use CRLF and some use LF; never convert a whole file.
 - **No secrets, no personal data** in code, logs or commits.
 
@@ -54,10 +60,12 @@ This keeps each upstream update to one command, with no merge work.
 
 ```
 game/       drill logic with no I/O: enemy rank, shuffle, tweaks, Aim Rush room, drill plan, arenas
+native/     the optional native engine: file list, download, install, engine process and its messages
 server/     the local HTTP server: routing (api.rs), drill endpoints, lobby endpoints, static files
 commands/   Tauri commands the page calls through the bridge
 studio/     the player's Studio drills, runs and bot presets
-util/       shared helpers: JSON (util/json.rs), files, time
+util/       shared helpers: JSON (util/json.rs), files (util/fsx.rs), time
+<module>/tests/   the tests of that module's files, one test file per source file
 ```
 
 - `cargo clippy --all-targets -- -D warnings` must pass; no warnings are allowed.
@@ -67,7 +75,18 @@ util/       shared helpers: JSON (util/json.rs), files, time
   written atomically and numbers look the way the game expects.
 - **Ports of upstream JavaScript must give the same results as the original.** Copy its rounding, its defaults
   and its edge cases. If you leave something out on purpose, say so in a comment.
-- New logic gets a small test in a `#[cfg(test)] mod tests` at the bottom of the same file.
+- **Tests:** new logic gets a small test. Tests go in `<module>/tests/<file>.rs` (for example
+  `native/tests/manifest.rs` tests `native/manifest.rs`). The source file ends with:
+
+  ```rust
+  #[cfg(test)]
+  #[path = "tests/manifest.rs"]
+  mod tests;
+  ```
+
+  The test file starts with `use super::*;`, so it can test private functions. (This is a binary crate, so
+  Cargo's top-level `tests/` folder could only reach public items of a library.) Tests that need the network
+  are not committed.
 - **A new Tauri command touches four places:** the `generate_handler!` list in `main.rs`, `COMMANDS` in `build.rs`,
   `capabilities/game.json` and `shell/desktop-bridge.js`.
 
@@ -80,9 +99,13 @@ util/       shared helpers: JSON (util/json.rs), files, time
 
 ## 6. Page code (`shell/`)
 
+- Reuse the game's own look: copy the classes and `data-v-*` scope attributes of the neighbouring upstream row
+  (see `native-engine.js`) instead of writing new CSS.
+
 - `desktop-bridge.js` runs only on the game's own origin and exposes frozen objects.
 - Features AimPro doesn't have are left out of the bridge, so upstream scripts hide them (they check with
   `window.__aimDesktop?.feature`).
+- Rust sends events to the page with `native::emit` (`window.__aimNativeEmit`), not by adding globals.
 - CSS overrides go in `overrides.css`, grouped under a comment naming the upstream script they change and why.
 
 ## 7. Updating from upstream
@@ -93,6 +116,9 @@ util/       shared helpers: JSON (util/json.rs), files, time
 3. Add or remove scripts in `ui-sources.mjs`. Each left-out script is listed with its reason.
 4. Update the pinned `REF` in `sync-upstream.mjs` and the version in `package.json`, `src-tauri/tauri.conf.json`
    and `src-tauri/Cargo.toml` to match upstream.
+5. Update `ENGINE_VERSION` in `src-tauri/src/native/install.rs` to the same release, and compare upstream's
+   `app/native-round.js` with `native/engine.rs`, `events.rs` and `round.rs`. The engine and the page files must
+   come from the same release.
 
 ## 8. Before every commit
 

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-native-cmd"
+description = "Enables the native_cmd command without any pre-configured scope."
+commands.allow = ["native_cmd"]
+
+[[permission]]
+identifier = "deny-native-cmd"
+description = "Denies the native_cmd command without any pre-configured scope."
+commands.deny = ["native_cmd"]

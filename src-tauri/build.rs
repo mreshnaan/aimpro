@@ -35,6 +35,14 @@ const COMMANDS: &[&str] = &[
     "hitsound_pick",
     "hitsound_read",
     "valorant_choose",
+    "native_state",
+    "native_warm",
+    "native_load",
+    "native_cmd",
+    "native_prepare_skin",
+    "native_install",
+    "native_install_cancel",
+    "native_uninstall",
 ];
 
 fn main() {

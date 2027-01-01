@@ -2,6 +2,7 @@
 
 use crate::backups::Backups;
 use crate::catalog::Catalog;
+use crate::native::Native;
 use crate::paths::Paths;
 use crate::server::files::{Injections, SiteMeta};
 use crate::settings::{SettingsFile, ShellSettings};
@@ -19,6 +20,7 @@ pub struct AppState {
     pub inject: Injections,
     pub settings_file: SettingsFile,
     pub settings: Mutex<ShellSettings>,
+    pub native: Native,
 }
 
 pub type SharedState = Arc<AppState>;
@@ -35,6 +37,7 @@ impl AppState {
             meta: SiteMeta::load(&paths.site_meta),
             inject: Injections::default(),
             settings: Mutex::new(settings),
+            native: Native::new(paths.native.clone(), paths.web().to_path_buf(), &paths.user_data),
             settings_file,
             paths,
         }

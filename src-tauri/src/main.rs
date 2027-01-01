@@ -8,6 +8,7 @@ mod display;
 mod error;
 mod game;
 mod migrate;
+mod native;
 mod paths;
 mod server;
 mod settings;
@@ -17,7 +18,7 @@ mod studio;
 mod util;
 mod window;
 
-use commands::{backups as bk, media, shell, studio as st};
+use commands::{backups as bk, media, native as nt, shell, studio as st};
 use tauri::Manager;
 
 fn main() {
@@ -41,8 +42,18 @@ fn main() {
             bk::backups_list, bk::backups_create, bk::backups_restore, bk::backups_open, bk::backups_export,
             bk::backups_import,
             media::hitsound_pick, media::hitsound_read, media::valorant_choose,
+            nt::native_state, nt::native_warm, nt::native_load, nt::native_cmd, nt::native_prepare_skin,
+            nt::native_install, nt::native_install_cancel, nt::native_uninstall,
         ])
         .setup(|app| setup::run(app))
-        .run(tauri::generate_context!())
-        .expect("error while running AimPro");
+        .build(tauri::generate_context!())
+        .expect("error while building AimPro")
+        .run(|app, event| {
+            // A running native engine is closed with the app (it would otherwise outlive it).
+            if let tauri::RunEvent::Exit = event {
+                if let Some(state) = app.try_state::<state::SharedState>() {
+                    state.native.engine.shutdown_blocking();
+                }
+            }
+        });
 }

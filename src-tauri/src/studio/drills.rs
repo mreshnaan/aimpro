@@ -3,7 +3,7 @@
 //! Creator's own data, `item` the lobby card, `scene` what the game loads.
 
 use crate::util::fsx::{hex_only, json_files, remove_any};
-use crate::util::json::{clip, js_length, js_string_or, read_value, truthy, write_atomic};
+use crate::util::json::{clip, js_length, js_string_or, read_value, str_field, truthy, write_atomic};
 use crate::util::time::{now_stamp, random_hex16};
 use serde_json::{json, Map, Value};
 use sha1::{Digest, Sha1};
@@ -26,7 +26,7 @@ pub struct Entry {
 
 impl Entry {
     pub fn code(&self) -> &str {
-        self.item.get("shareCode").and_then(Value::as_str).unwrap_or("")
+        str_field(&self.item, "shareCode")
     }
 }
 

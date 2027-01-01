@@ -25,10 +25,12 @@ pub struct Paths {
     pub user_data: PathBuf,
     /// Backups of the player's data.
     pub backups: PathBuf,
+    /// The optional native engine (local app data: too big for a roaming profile).
+    pub native: PathBuf,
 }
 
 impl Paths {
-    pub fn new(root: &Path, user_data: PathBuf, app_data_parent: &Path) -> Self {
+    pub fn new(root: &Path, user_data: PathBuf, app_data_parent: &Path, local_data: &Path) -> Self {
         let web = root.join("resources").join("web");
         let gen = root.join("gen");
         Self {
@@ -41,8 +43,14 @@ impl Paths {
             inject: gen.join("inject"),
             lang: gen.join("lang"),
             backups: app_data_parent.join("openVaim-Tauri-Backups"),
+            native: local_data.join("native"),
             user_data,
         }
+    }
+
+    /// `resources/web`: holds `site/` and `base/`.
+    pub fn web(&self) -> &Path {
+        self.site.parent().unwrap_or(&self.site)
     }
 
     /// The WebView2 profile folder (holds `Local Storage` and `IndexedDB`).

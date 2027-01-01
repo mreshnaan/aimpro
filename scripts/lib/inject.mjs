@@ -12,7 +12,7 @@ import { rebrand } from "./brand.mjs";
 
 /** AimPro's own files, injected after upstream's so they win. */
 const SHELL_STYLE = "overrides.css";
-const SHELL_SCRIPTS = [["BRAND NAME", "brand-name.js"]];
+const SHELL_SCRIPTS = [["BRAND NAME", "brand-name.js"], ["NATIVE ENGINE", "native-engine.js"]];
 
 const read = (dir, name) => fs.readFileSync(path.join(dir, name), "utf8");
 const readUpstream = (files) => [].concat(files).map((f) => rebrand(read(UPSTREAM, f))).join("\n");

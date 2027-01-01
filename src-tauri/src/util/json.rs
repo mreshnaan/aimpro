@@ -14,13 +14,7 @@ pub fn read_value(path: &Path) -> Option<Value> {
 
 /// Writes JSON through a temporary file and a rename, so a crash never leaves half a file.
 pub fn write_atomic(path: &Path, value: &impl Serialize) -> io::Result<()> {
-    if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir)?;
-    }
-    let mut tmp = path.as_os_str().to_owned();
-    tmp.push(".tmp");
-    fs::write(&tmp, serde_json::to_vec(value).map_err(io::Error::other)?)?;
-    fs::rename(&tmp, path)
+    super::fsx::write_bytes_atomic(path, &serde_json::to_vec(value).map_err(io::Error::other)?)
 }
 
 /// JavaScript truthiness for a JSON value (`null`, `false`, `0`, `""` are falsy).

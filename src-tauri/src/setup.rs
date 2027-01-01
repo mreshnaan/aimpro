@@ -25,7 +25,8 @@ pub fn run(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let user_data = app.path().app_data_dir()?;
     let app_data_parent = user_data.parent().map_or_else(|| user_data.clone(), ToOwned::to_owned);
     std::fs::create_dir_all(&user_data)?;
-    let paths = Paths::new(&root, user_data, &app_data_parent);
+    let local_data = app.path().app_local_data_dir()?;
+    let paths = Paths::new(&root, user_data, &app_data_parent, &local_data);
 
     migrate::import_electron_data(&paths, &app_data_parent);
     let mut state = AppState::new(paths, pick_port());
