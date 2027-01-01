@@ -123,6 +123,7 @@ util/       shared helpers: JSON (util/json.rs), files (util/fsx.rs), time
    come from the same release.
 6. Compare upstream's `app/custom-skins.js` and `app/skin-*.js` with `src-tauri/src/skins/`; the skin folder checks
    must match what that release's engine accepts.
+7. If upstream's `LICENSE` changed, update the copy in `THIRD_PARTY_NOTICES.md`.
 
 ## 8. Before every commit
 
