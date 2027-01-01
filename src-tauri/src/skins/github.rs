@@ -6,7 +6,8 @@ use super::files::{check, git_oid, header, safe_dir, safe_path, valid_id};
 use serde_json::Value;
 use std::time::Duration;
 
-const REPO: &str = "unkwsr/open-aim";
+/// AimPro's copy of open-aim, whose `CustomSkins` folder is the Collection's download catalog.
+const REPO: &str = "mreshnaan/open-aim-backup";
 const BRANCH: &str = "main";
 const MIB: usize = 1024 * 1024;
 

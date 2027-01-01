@@ -4,7 +4,8 @@ AimPro is built on **open-aim** by unkwsr (https://github.com/unkwsr/open-aim), 
 The open-aim code AimPro uses is in `resources/upstream/`, and AimPro's Rust and page code ports parts of it.
 
 The game files (native engine, maps and skin packs) are not part of AimPro and are not covered by this
-license. AimPro downloads them from open-aim's own GitHub release when a player installs the native engine.
+license. AimPro downloads them from its copy of open-aim (https://github.com/mreshnaan/open-aim-backup), mirrored
+with the author's permission, when a player installs the native engine.
 
 ## open-aim license
 

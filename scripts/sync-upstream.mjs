@@ -1,11 +1,12 @@
-// Updates the game files and upstream UI sources from github.com/unkwsr/open-aim at a pinned release.
+// Updates the game files and upstream UI sources from AimPro's copy of open-aim
+// (github.com/mreshnaan/open-aim-backup, mirrored with permission from github.com/unkwsr/open-aim).
 // Downloads only the folders this build uses into a temporary clone, then replaces
 //   resources/web       base/, site/ (upstream app/site), studio/ (app/studio), site_meta.json, training-set.json
 //   resources/upstream  the UI scripts, styles and language files the build reads (lib/inject.mjs, lib/patches.mjs)
 // and deletes the clone. Needs git and about 2 GB free. Run `npm run prepare-game` afterwards.
 //
 // Usage: npm run sync-upstream                  the pinned release (REF below)
-//        npm run sync-upstream -- v2.1.0        another tag or branch
+//        npm run sync-upstream -- v2.1.0        another tag or branch of the backup
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -14,8 +15,9 @@ import { UPSTREAM, WEB } from "./lib/paths.mjs";
 import { UPSTREAM_FILES } from "./lib/ui-sources.mjs";
 import { PATCH_SOURCE } from "./lib/patches.mjs";
 
-const REPO = "https://github.com/unkwsr/open-aim";
-const REF = process.argv[2] || "v2.0.0";
+const REPO = "https://github.com/mreshnaan/open-aim-backup";
+// The backup holds one snapshot of open-aim on main (its v2.0.0 release files are attached as a release).
+const REF = process.argv[2] || "main";
 const SPARSE = [
   "/base/", "/app/site/", "/app/studio/", "/app/i18n/", "/site_meta.json", "/scenarios/",
   "/scripts/build-scenarios.mjs", "/LICENSE", "/app/*.js", "/app/*.cjs", "/app/*.css",

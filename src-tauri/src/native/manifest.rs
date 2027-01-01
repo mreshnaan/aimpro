@@ -4,8 +4,8 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Upstream's GitHub releases.
-const RELEASE: &str = "https://github.com/unkwsr/open-aim/releases/download/";
+/// AimPro's copy of the open-aim releases (github.com/mreshnaan/open-aim-backup, mirrored with permission).
+const RELEASE: &str = "https://github.com/mreshnaan/open-aim-backup/releases/download/";
 /// Neighbouring files in one pack are fetched in one range when the gap between them is at most this...
 const MERGE_GAP: u64 = 1 << 20;
 /// ...and the range stays below this (it is held in memory until its files are checked).
