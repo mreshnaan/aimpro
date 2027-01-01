@@ -32,13 +32,21 @@ function markSceneTitles(source) {
   return source;
 }
 
-/** Edits main.js makes while serving, by bundle file name. `anchor` is checked so an upstream change is noticed. */
+const WORKSHOP_TAB = 't("button",{class:q(["hall-tab",{"is-active":e.activeView==="pw"}]),type:"button",'
+  + '"aria-current":e.view==="pw"?"page":void 0,"data-action":"tab-pw",onClick:u[2]||(u[2]=v=>n("update:view","pw"))},'
+  + '[u[10]||(u[10]=L(" Community Workshop ",-1)),e.pwDot?(s(),i("span",gm)):w("",!0)],10,km),';
+const WORKSHOP_FAVORITES = ',{id:"pw",label:"Community Workshop"}';
+
+/** Edits to bundles, by bundle file name (upstream's main.js makes the first two while serving). `anchor` is checked so an upstream change is noticed. */
 const SERVE_PATCHES = [
   { // the shooting-error graph receives every shot from the frame loop
     name: "shot graph", file: "OkAdunfX.js", anchor: 'xe.kind==="shot"&&(Kt.push(xe.tick*ve)',
     apply: (s) => s.replace('xe.kind==="shot"&&(Kt.push(xe.tick*ve)', 'xe.kind==="shot"&&(window.__aimShot?.(xe),Kt.push(xe.tick*ve)'),
   },
   { name: "scene titles", file: "Hwnlm6zD.js", anchor: "bC(cf['value']['name']),0x1)", apply: markSceneTitles },
+  // AimPro has no Community Workshop (online only): its top-bar tab and its Favorites tab are removed.
+  { name: "no workshop tab", file: "ChJ6FlD4.js", anchor: WORKSHOP_TAB, apply: (s) => s.replace(WORKSHOP_TAB, "") },
+  { name: "no workshop favorites", file: "ChJ6FlD4.js", anchor: WORKSHOP_FAVORITES, apply: (s) => s.replace(WORKSHOP_FAVORITES, "") },
 ];
 const TARGETS = new Set([...UPSTREAM_TARGETS, ...SERVE_PATCHES.map((p) => p.file)]);
 
