@@ -9,7 +9,10 @@
 }
 
 /* Ko-fi button and supporter perks card (lobby-bar.js): they fund openVaim's online leaderboards, which this
-   build does not have. */
+   build does not have. Upstream's theme styles the button as `html[data-aim-local]:not(#es) body ...`; the same
+   prefix here keeps this rule the stronger one. */
+html[data-aim-local]:not(#es) body .es-bar-support,
+html[data-aim-local]:not(#es) body .es-perk-card,
 .es-bar-support,
 .es-perk-card {
   display: none !important;
