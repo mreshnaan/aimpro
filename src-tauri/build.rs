@@ -44,6 +44,10 @@ const COMMANDS: &[&str] = &[
     "native_install_cancel",
     "native_uninstall",
     "native_watch",
+    "skins_list",
+    "skins_preview",
+    "skins_change",
+    "skins_cancel",
 ];
 
 fn main() {

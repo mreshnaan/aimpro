@@ -70,12 +70,12 @@ impl Engine {
         link.as_ref().is_some_and(|l| l.out.send(format!("{message}\n")).is_ok())
     }
 
-    /// Starts the engine if needed and waits until it said hello.
-    pub async fn ensure(self: &Arc<Self>, window: &WebviewWindow) -> Result<(), String> {
+    /// Starts the engine if needed and waits until it said hello. `skins`: the custom skin variables it starts with.
+    pub async fn ensure(self: &Arc<Self>, window: &WebviewWindow, skins: Vec<(String, String)>) -> Result<(), String> {
         let existing = self.link.lock().map_err(|_| "engine state poisoned")?.as_ref().map(|l| l.hello.clone());
         let mut hello = match existing {
             Some(hello) => hello,
-            None => self.start(window)?,
+            None => self.start(window, skins)?,
         };
         let state = hello.wait_for(|h| !matches!(h, Hello::Waiting)).await.map_err(|_| "the engine stopped")?.clone();
         match state {
@@ -103,7 +103,7 @@ impl Engine {
         }
     }
 
-    fn start(self: &Arc<Self>, window: &WebviewWindow) -> Result<watch::Receiver<Hello>, String> {
+    fn start(self: &Arc<Self>, window: &WebviewWindow, skins: Vec<(String, String)>) -> Result<watch::Receiver<Hello>, String> {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let pipe = format!("aimpro-round-{}-{id}", std::process::id());
         let server = ServerOptions::new()
@@ -120,6 +120,7 @@ impl Engine {
             .env("AIMVAL_ASSETS", &assets)
             .env("AIMVAL_RECORD_DIR", &self.run_dir)
             .env("AIMVAL_LOG_DIR", &self.log_dir)
+            .envs(skins)
             .kill_on_drop(true)
             .spawn()
             .map_err(|e| format!("could not start the native engine: {e}"))?;

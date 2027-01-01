@@ -1,6 +1,6 @@
 //! What a round is doing, and the engine's messages on their way to the page (port of upstream
-//! `app/native-round.js` onMessage/send bookkeeping). The page gets every message through
-//! `window.__aimNativeEmit` (shell/desktop-bridge.js), as `__aimDesktop.native.onEvent` listeners.
+//! `app/native-round.js` onMessage/send bookkeeping). The page gets every message on its "native" channel
+//! (`crate::page::emit`), as `__aimDesktop.native.onEvent` listeners.
 
 use crate::util::json::str_field;
 use base64::Engine as _;
@@ -32,7 +32,7 @@ pub struct Round {
 
 /// Sends a message to the page's `__aimDesktop.native.onEvent` listeners.
 pub fn emit(window: &WebviewWindow, message: &Value) {
-    let _ = window.eval(format!("window.__aimNativeEmit&&window.__aimNativeEmit({message})"));
+    crate::page::emit(window, "native", message);
 }
 
 impl Round {

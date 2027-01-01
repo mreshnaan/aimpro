@@ -6,6 +6,7 @@ use crate::native::Native;
 use crate::paths::Paths;
 use crate::server::files::{Injections, SiteMeta};
 use crate::settings::{SettingsFile, ShellSettings};
+use crate::skins::Skins;
 use crate::studio::Studio;
 use std::sync::{Arc, Mutex};
 
@@ -21,6 +22,7 @@ pub struct AppState {
     pub settings_file: SettingsFile,
     pub settings: Mutex<ShellSettings>,
     pub native: Native,
+    pub skins: Skins,
 }
 
 pub type SharedState = Arc<AppState>;
@@ -38,6 +40,7 @@ impl AppState {
             inject: Injections::default(),
             settings: Mutex::new(settings),
             native: Native::new(paths.native.clone(), paths.web().to_path_buf(), &paths.user_data),
+            skins: Skins::new(paths.native.parent().unwrap_or(&paths.native), paths.native.clone(), &paths.inject),
             settings_file,
             paths,
         }

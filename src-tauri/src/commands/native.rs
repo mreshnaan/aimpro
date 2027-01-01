@@ -37,7 +37,7 @@ pub async fn native_warm(state: State<'_, SharedState>, window: WebviewWindow) -
     if !state.native.install.installed() {
         return Ok(json!({ "ok": false }));
     }
-    Ok(outcome(state.native.engine.ensure(&window).await))
+    Ok(outcome(start_engine(&state, &window).await))
 }
 
 #[tauri::command]
@@ -74,7 +74,7 @@ async fn load(state: &SharedState, window: &WebviewWindow, doc: Value, brief: Va
             tauri::async_runtime::spawn_blocking(move || engine.shutdown_blocking()).await.map_err(|e| e.to_string())?;
         }
     }
-    native.engine.ensure(window).await?;
+    start_engine(state, window).await?;
     if let Ok(mut locked) = native.engine.round.locked.lock() {
         *locked = round::locked_agent(&doc);
     }
@@ -104,6 +104,12 @@ fn watch_best(native: &crate::native::Native, code: &str, message: &mut Value, w
 #[tauri::command]
 pub fn native_watch(state: State<'_, SharedState>) {
     state.native.engine.round.arm_watch();
+}
+
+/// The engine starts once the startup skin updates are done, with the checked custom skin list.
+async fn start_engine(state: &SharedState, window: &WebviewWindow) -> Result<(), String> {
+    state.skins.wait_ready().await;
+    state.native.engine.ensure(window, state.skins.env()).await
 }
 
 /// `start`, `resume`, `replay`, `restart`, `quit-round`, `handback`.

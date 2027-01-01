@@ -125,11 +125,14 @@ fn after_head_open(html: &str, fragment: &str) -> String {
     }
 }
 
-/// A game page: language loader first, then theme CSS in `<head>` and UI scripts before `</body>`.
+/// A game page: language loader first, then theme CSS in `<head>`, and before `</body>` the custom skin
+/// list (the Collection and its picker read `__aimFolderSkins`) and the UI scripts.
 fn game_page(state: &AppState, html: &str) -> String {
     let html = after_head_open(html, &state.inject.lang_head);
     let html = insert_html(&html, &state.inject.head, "</head", false);
-    insert_html(&html, &state.inject.body, "</body", true)
+    let skins = state.skins.list().to_string().replace("</", "<\\/");
+    let body = format!("<script>window.__aimFolderSkins = {skins};</script>{}", state.inject.body);
+    insert_html(&html, &body, "</body", true)
 }
 
 /// The Creator's pages (`/studio/...`): language loader and the loading screen.
@@ -161,6 +164,10 @@ pub fn resolve_base(state: &AppState, url_path: &str) -> Option<PathBuf> {
 
 /// Every other GET: overlay, then site, then base (with `site_meta.json` types and headers).
 pub async fn serve(state: &AppState, requested: &str) -> Response {
+    // A custom skin's own picture, at the Collection's usual address for skin pictures.
+    if let Some(picture) = requested.starts_with("/aim-ui/collection/").then(|| state.skins.thumbnail(requested)).flatten() {
+        return stream(&picture, "image/png").await;
+    }
     for layer in [&state.paths.overlay, &state.paths.site] {
         if let Some(file) = safe_join(layer, requested, None).filter(|f| f.is_file()) {
             return stream(&file, mime_for(&file).unwrap_or("application/octet-stream")).await;

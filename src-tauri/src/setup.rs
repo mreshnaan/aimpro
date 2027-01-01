@@ -50,6 +50,8 @@ pub fn run(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     }
     log::info!("serving {} from {}", state.origin(), root.display());
+    let skins = state.clone();
+    tauri::async_runtime::spawn(async move { skins.skins.startup().await });
     window::open(app.handle(), &state)?;
     app.manage(state);
     Ok(())

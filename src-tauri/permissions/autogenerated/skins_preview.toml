@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-skins-preview"
+description = "Enables the skins_preview command without any pre-configured scope."
+commands.allow = ["skins_preview"]
+
+[[permission]]
+identifier = "deny-skins-preview"
+description = "Denies the skins_preview command without any pre-configured scope."
+commands.deny = ["skins_preview"]

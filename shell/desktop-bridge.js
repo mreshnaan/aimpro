@@ -28,12 +28,17 @@
   const api = (map) => Object.freeze(map);
   let displayMode = SHELL.displayMode;
 
-  // Native engine messages arrive from Rust through __aimNativeEmit (src/native/events.rs).
-  const nativeListeners = new Set();
-  Object.defineProperty(window, "__aimNativeEmit", {
-    value: (message) => {
-      for (const listener of nativeListeners) {
-        try { listener(message); } catch (error) { console.warn("native event:", error); }
+  // Messages from Rust arrive through __aimEmit(channel, message) (src-tauri/src/page.rs).
+  const listeners = new Map(); // channel -> Set of listeners
+  const on = (channel, listener) => {
+    if (!listeners.has(channel)) listeners.set(channel, new Set());
+    listeners.get(channel).add(listener);
+    return () => listeners.get(channel).delete(listener);
+  };
+  Object.defineProperty(window, "__aimEmit", {
+    value: (channel, message) => {
+      for (const listener of listeners.get(channel) || []) {
+        try { listener(message); } catch (error) { console.warn(channel + " event:", error); }
       }
     },
   });
@@ -82,6 +87,15 @@
       profile: async () => null, onFlush() {},
     }),
     restart: () => send("app_restart"),
+    // Custom skins for the native engine (Collection); downloads come from upstream's GitHub skin catalog.
+    skins: api({
+      list: (retry) => invoke("skins_list", { retry: retry === true }),
+      preview: (id) => invoke("skins_preview", { id: String(id) }).then((bytes) => (bytes && bytes.byteLength ? new Uint8Array(bytes) : null)),
+      download: (id) => invoke("skins_change", { action: "download", id: String(id) }),
+      delete: (id) => invoke("skins_change", { action: "delete", id: String(id) }),
+      cancel: (id) => send("skins_cancel", { id: String(id) }),
+      onProgress: (listener) => on("skins-progress", listener),
+    }),
     // Optional native engine (Settings > Video > 3D engine); the game's engine slot is
     // site/local/native-game-bridge.mjs. state().available is false until it is installed.
     native: api({
@@ -97,7 +111,7 @@
       watch: () => invoke("native_watch"),
       watchControl: (control) => nativeCmd("watch-control", control),
       prepareSkin: (weapon, storage) => invoke("native_prepare_skin", { weapon: String(weapon), storage }),
-      onEvent: (listener) => { nativeListeners.add(listener); return () => nativeListeners.delete(listener); },
+      onEvent: (listener) => on("native", listener),
       install: () => invoke("native_install"),
       cancelInstall: () => invoke("native_install_cancel"),
       uninstall: () => invoke("native_uninstall"),

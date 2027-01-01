@@ -12,7 +12,7 @@ mod runs;
 
 pub use engine::Engine;
 pub use events::emit;
-pub use install::Install;
+pub use install::{Install, ENGINE_VERSION};
 use std::path::PathBuf;
 use std::sync::Arc;
 

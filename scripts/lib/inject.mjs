@@ -38,5 +38,12 @@ export function buildInjections() {
   write("body.html", startup + scriptTag([...upstream, ...own].join("\n")));
   write("studio-body.html", startup);
   write("lang-head.html", langHead());
+  write("collection-ids.json", JSON.stringify(collectionIds()));
   buildLanguagePacks(css);
+}
+
+/** The Collection's own weapon and skin ids: custom skin folders may not take them (src-tauri/src/skins). */
+function collectionIds() {
+  const source = readUpstream("collection.js");
+  return [...new Set([...source.matchAll(/\bid["']?\s*:\s*["']([a-z0-9_-]+)["']/g)].map((m) => m[1]))].sort();
 }

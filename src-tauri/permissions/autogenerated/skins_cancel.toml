@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-skins-cancel"
+description = "Enables the skins_cancel command without any pre-configured scope."
+commands.allow = ["skins_cancel"]
+
+[[permission]]
+identifier = "deny-skins-cancel"
+description = "Denies the skins_cancel command without any pre-configured scope."
+commands.deny = ["skins_cancel"]

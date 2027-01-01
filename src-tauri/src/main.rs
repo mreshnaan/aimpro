@@ -9,16 +9,18 @@ mod error;
 mod game;
 mod migrate;
 mod native;
+mod page;
 mod paths;
 mod server;
 mod settings;
 mod setup;
+mod skins;
 mod state;
 mod studio;
 mod util;
 mod window;
 
-use commands::{backups as bk, media, native as nt, shell, studio as st};
+use commands::{backups as bk, media, native as nt, shell, skins as sk, studio as st};
 use tauri::Manager;
 
 fn main() {
@@ -44,6 +46,7 @@ fn main() {
             media::hitsound_pick, media::hitsound_read, media::valorant_choose,
             nt::native_state, nt::native_warm, nt::native_load, nt::native_cmd, nt::native_prepare_skin,
             nt::native_install, nt::native_install_cancel, nt::native_uninstall, nt::native_watch,
+            sk::skins_list, sk::skins_preview, sk::skins_change, sk::skins_cancel,
         ])
         .setup(|app| setup::run(app))
         .build(tauri::generate_context!())

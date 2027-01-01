@@ -61,6 +61,7 @@ This keeps each upstream update to one command, with no merge work.
 ```
 game/       drill logic with no I/O: enemy rank, shuffle, tweaks, Aim Rush room, drill plan, arenas
 native/     the optional native engine: file list, download, install, engine process and its messages
+skins/      custom skins for the native engine: folder checks (scan, features), GitHub catalog, downloads
 server/     the local HTTP server: routing (api.rs), drill endpoints, lobby endpoints, static files
 commands/   Tauri commands the page calls through the bridge
 studio/     the player's Studio drills, runs and bot presets
@@ -105,7 +106,8 @@ util/       shared helpers: JSON (util/json.rs), files (util/fsx.rs), time
 - `desktop-bridge.js` runs only on the game's own origin and exposes frozen objects.
 - Features AimPro doesn't have are left out of the bridge, so upstream scripts hide them (they check with
   `window.__aimDesktop?.feature`).
-- Rust sends events to the page with `native::emit` (`window.__aimNativeEmit`), not by adding globals.
+- Rust sends events to the page with `page::emit(window, channel, message)` (`window.__aimEmit`), not by adding
+  globals; the bridge hands them to that channel's listeners.
 - CSS overrides go in `overrides.css`, grouped under a comment naming the upstream script they change and why.
 
 ## 7. Updating from upstream
@@ -119,6 +121,8 @@ util/       shared helpers: JSON (util/json.rs), files (util/fsx.rs), time
 5. Update `ENGINE_VERSION` in `src-tauri/src/native/install.rs` to the same release, and compare upstream's
    `app/native-round.js` with `native/engine.rs`, `events.rs` and `round.rs`. The engine and the page files must
    come from the same release.
+6. Compare upstream's `app/custom-skins.js` and `app/skin-*.js` with `src-tauri/src/skins/`; the skin folder checks
+   must match what that release's engine accepts.
 
 ## 8. Before every commit
 
